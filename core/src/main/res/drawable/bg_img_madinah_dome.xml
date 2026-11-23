@@ -1,0 +1,146 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="960dp"
+    android:height="540dp"
+    android:viewportWidth="1920"
+    android:viewportHeight="1080">
+
+    <!-- Sky Background Base: Deep Forest Midnight Emerald -->
+    <path
+        android:fillColor="#040F0B"
+        android:pathData="M0,0h1920v1080h-1920z" />
+
+    <!-- Ambient Emerald Dusk Layers -->
+    <path
+        android:fillAlpha="0.35"
+        android:fillColor="#09241B"
+        android:pathData="M0,500 C400,470 960,460 1520,470 C1750,480 1850,490 1920,500 L1920,1080 L0,1080 Z" />
+
+    <path
+        android:fillAlpha="0.3"
+        android:fillColor="#0E3528"
+        android:pathData="M0,660 C500,640 960,630 1420,640 C1700,650 1850,660 1920,670 L1920,1080 L0,1080 Z" />
+
+    <!-- Stars in the upper sky -->
+    <path
+        android:fillAlpha="0.75"
+        android:fillColor="#E5F3EC"
+        android:pathData="M160,70 l1.5,3 l3,1.5 l-3,1.5 l-1.5,3 l-1.5,-3 l-3,-1.5 l3,-1.5 z
+                         M320,130 l2,4 l4,2 l-4,2 l-2,4 l-2,-4 l-4,-2 l4,-2 z
+                         M540,80 l1.5,3 l3,1.5 l-3,1.5 l-1.5,3 l-1.5,-3 l-3,-1.5 l3,-1.5 z
+                         M720,110 l2,3 l3,2 l-3,2 l-2,3 l-2,-3 l-3,-2 l3,-2 z
+                         M960,65 l1.5,3 l3,1.5 l-3,1.5 l-1.5,3 l-1.5,-3 l-3,-1.5 l3,-1.5 z
+                         M1160,95 l2,4 l4,2 l-4,2 l-2,4 l-2,-4 l-4,-2 l4,-2 z
+                         M1380,60 l1.5,3 l3,1.5 l-3,1.5 l-1.5,3 l-1.5,-3 l-3,-1.5 l3,-1.5 z
+                         M1580,120 l2,4 l4,2 l-4,2 l-2,4 l-2,-4 l-4,-2 l4,-2 z
+                         M1780,75 l1.5,3 l3,1.5 l-3,1.5 l-1.5,3 l-1.5,-3 l-3,-1.5 l3,-1.5 z
+                         M240,210 l1.5,2 l2,1.5 l-2,1.5 l-1.5,2 l-1.5,-2 l-2,-1.5 l2,-1.5 z
+                         M1680,190 l1.5,2 l2,1.5 l-2,1.5 l-1.5,2 l-1.5,-2 l-2,-1.5 l2,-1.5 z" />
+
+    <!-- Crescent Moon & Aura (Top Right) -->
+    <path
+        android:fillAlpha="0.1"
+        android:fillColor="#E5D68E"
+        android:pathData="M1680,130 m-40,0 a40,40 0 1,0 80,0 a40,40 0 1,0 -80,0" />
+    <path
+        android:fillColor="#F6E7A0"
+        android:pathData="M1690,112 C1704,117 1709,132 1704,146 C1699,158 1685,163 1673,158 C1683,158 1693,151 1696,141 C1699,131 1695,119 1690,112 Z" />
+
+    <!-- Left Ottoman Minarets (Architectural Silhouette) -->
+    <path
+        android:fillAlpha="0.45"
+        android:fillColor="#061812"
+        android:pathData="M220,620 L226,360 L221,358 L221,300 L227,300 L229,210 L227,210 L227,170 L230,170 L230,130 L232,130 L232,100 L231,95 L231,80 L232,80 L232,65 L233,65 L233,80 L234,80 L234,95 L233,100 L233,130 L235,130 L235,170 L238,170 L236,210 L238,210 L240,300 L246,300 L246,358 L241,360 L248,620 Z" />
+
+    <!-- Right Ottoman Minarets (Architectural Silhouette) -->
+    <path
+        android:fillAlpha="0.45"
+        android:fillColor="#061812"
+        android:pathData="M1680,620 L1686,360 L1681,358 L1681,300 L1687,300 L1689,210 L1687,210 L1687,170 L1690,170 L1690,130 L1692,130 L1692,100 L1691,95 L1691,80 L1692,80 L1692,65 L1693,65 L1693,80 L1694,80 L1694,95 L1693,100 L1693,130 L1695,130 L1695,170 L1698,170 L1696,210 L1698,210 L1700,300 L1706,300 L1706,358 L1701,360 L1708,620 Z" />
+
+    <!-- Minaret Spires (Gold Crescents) -->
+    <path
+        android:fillAlpha="0.8"
+        android:fillColor="#DFC15D"
+        android:pathData="M232,65 L234,65 L233,55 Z
+                         M1692,65 L1694,65 L1693,55 Z" />
+
+    <!-- Prophet's Mosque Large Umbrella Canopies (Courtyard Silhouette) -->
+    <!-- Left Umbrella -->
+    <path
+        android:fillAlpha="0.3"
+        android:fillColor="#061A13"
+        android:pathData="M520,860 L570,720 L660,720 L710,860 Z
+                         M610,720 L610,950 L620,950 L620,720 Z" />
+    <!-- Right Umbrella -->
+    <path
+        android:fillAlpha="0.3"
+        android:fillColor="#061A13"
+        android:pathData="M1210,860 L1260,720 L1350,720 L1400,860 Z
+                         M1300,720 L1300,950 L1310,950 L1310,720 Z" />
+
+    <!-- ================= THE GREEN DOME (Al-Qubbah Al-Khadra) ================= -->
+    <!-- Ambient Green Glow Behind the Dome -->
+    <path
+        android:fillAlpha="0.18"
+        android:fillColor="#156447"
+        android:pathData="M810,820 C810,660 1110,660 1110,820 L1150,960 L770,960 Z" />
+
+    <!-- Dome Octagonal Drum Base (Walls below dome) -->
+    <path
+        android:fillColor="#071E17"
+        android:pathData="M840,820 L1080,820 L1080,950 L840,950 Z" />
+
+    <!-- Drum Base Windows / Niches (Subtle Golden Light) -->
+    <path
+        android:fillAlpha="0.4"
+        android:fillColor="#ECC968"
+        android:pathData="M860,850 C860,840 880,840 880,850 L880,910 L860,910 Z
+                         M905,850 C905,840 925,840 925,850 L925,910 L905,910 Z
+                         M950,850 C950,840 970,840 970,850 L970,910 L950,910 Z
+                         M995,850 C995,840 1015,840 1015,850 L1015,910 L995,910 Z
+                         M1040,850 C1040,840 1060,840 1060,850 L1060,910 L1040,910 Z" />
+
+    <!-- The Green Dome Curvature (Iconic Pointed Hemisphere) -->
+    <path
+        android:fillColor="#0B402F"
+        android:pathData="M835,820 C835,740 890,670 960,650 C1030,670 1085,740 1085,820 Z" />
+
+    <!-- Green Dome Highlight Shading (Subtle 3D Depth) -->
+    <path
+        android:fillAlpha="0.3"
+        android:fillColor="#186A4F"
+        android:pathData="M890,820 C890,750 930,680 960,652 C990,680 1030,750 1030,820 Z" />
+
+    <!-- The Golden Spire (Finial / Alem) on Top of the Dome -->
+    <path
+        android:fillColor="#E2BD54"
+        android:pathData="M956,650 L964,650 L962,580 L958,580 Z
+                         M953,620 L967,620 L965,626 L955,626 Z
+                         M955,600 L965,600 L964,605 L956,605 Z
+                         M957,580 L963,580 L961,565 L959,565 Z" />
+
+    <!-- Golden Crescent Moon Finial (Hilal) at the tip of the spire -->
+    <path
+        android:fillColor="#F6E49E"
+        android:pathData="M965,550 C971,552 973,558 971,564 C969,569 963,571 958,569 C963,569 967,566 968,562 C969,558 967,553 965,550 Z" />
+
+    <!-- Mosque Rooflines and Courtyard Base Platform -->
+    <path
+        android:fillColor="#051510"
+        android:pathData="M0,950 L1920,950 L1920,1080 L0,1080 Z" />
+
+    <!-- Subtle Golden Courtyard Floor Inlay -->
+    <path
+        android:strokeAlpha="0.15"
+        android:strokeColor="#DFC15D"
+        android:strokeWidth="1.5"
+        android:pathData="M0,970 L1920,970
+                         M0,1010 L1920,1010" />
+
+    <!-- ================= TEXT READABILITY OVERLAY VIGNETTE ================= -->
+    <!-- Deep Semi-Transparent Dark Shield in Center where Verses Appear -->
+    <path
+        android:fillAlpha="0.55"
+        android:fillColor="#030C08"
+        android:pathData="M0,0h1920v750h-1920z" />
+</vector>

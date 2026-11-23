@@ -1,0 +1,401 @@
+package com.quransync.app.ui.player
+
+import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
+import android.view.View
+import android.view.WindowManager
+import android.widget.SeekBar
+import android.widget.Toast
+import androidx.activity.OnBackPressedCallback
+import androidx.appcompat.app.AlertDialog
+import androidx.appcompat.app.AppCompatActivity
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsControllerCompat
+import androidx.lifecycle.lifecycleScope
+import androidx.recyclerview.widget.LinearLayoutManager
+import androidx.recyclerview.widget.LinearSmoothScroller
+import com.quransync.app.R
+import com.quransync.app.databinding.ActivityPlayerBinding
+import com.quransync.app.player.PlayerState
+import com.quransync.app.player.QuranPlayerManager
+import com.quransync.app.ui.adapters.AyahAdapter
+import com.quransync.core.data.AppSettings
+import com.quransync.core.data.QuranRepository
+import com.quransync.core.model.AyahWord
+import com.quransync.core.model.RepeatMode
+import com.quransync.core.ui.QuranBackgroundHelper
+import com.quransync.core.ui.QuranBackgroundTheme
+import com.quransync.core.ui.QuranFontHelper
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.launch
+
+class PlayerActivity : AppCompatActivity() {
+
+    private lateinit var b: ActivityPlayerBinding
+    private lateinit var playerManager: QuranPlayerManager
+    private lateinit var repo: QuranRepository
+    private lateinit var settings: AppSettings
+
+    private lateinit var adapter: AyahAdapter
+    private var isUserSeeking = false
+    private var isFullscreen = false
+    private var lastScrolledAyah = -1
+    private var bookmarkedAyahs: Set<Int> = emptySet()
+    private var wordsMap: Map<Int, List<AyahWord>> = emptyMap()
+
+    private val handler = Handler(Looper.getMainLooper())
+    private val hideHudRunnable = Runnable { b.hudOverlay.visibility = View.GONE }
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        b = ActivityPlayerBinding.inflate(layoutInflater)
+        setContentView(b.root)
+        window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+
+        playerManager = QuranPlayerManager.get(this)
+        repo = playerManager.repo
+        settings = playerManager.settings
+
+        setupBackNavigation()
+        setupAyahList()
+        setupControls()
+        setupFullscreenHud()
+        applyBackgroundTheme(QuranBackgroundHelper.getTheme(settings.backgroundTheme))
+
+        observeState()
+    }
+
+    private fun setupBackNavigation() {
+        onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
+            override fun handleOnBackPressed() {
+                if (isFullscreen) {
+                    toggleFullscreen(false)
+                } else {
+                    isEnabled = false
+                    onBackPressedDispatcher.onBackPressed()
+                }
+            }
+        })
+    }
+
+    private fun setupAyahList() {
+        adapter = AyahAdapter(
+            onClick = { ayah ->
+                playerManager.seekToAyah(ayah.number)
+                if (isFullscreen) showHudTemporarily()
+            },
+            onLongClick = { ayah ->
+                toggleBookmark(ayah.number)
+            }
+        ).apply {
+            arabicFontSizeSp = settings.arabicFontSize
+            translationFontSizeSp = settings.translationFontSize
+            showTranslation = settings.showTranslation
+            showWordByWord = settings.showWordByWord
+            arabicTypeface = QuranFontHelper.getTypeface(this@PlayerActivity, settings.quranScriptFont)
+        }
+
+        b.recyclerAyahs.layoutManager = LinearLayoutManager(this)
+        b.recyclerAyahs.adapter = adapter
+    }
+
+    private fun setupControls() {
+        b.btnBack.setOnClickListener { finish() }
+
+        b.btnPlayPause.setOnClickListener { playerManager.togglePlay() }
+        b.btnPrevAyah.setOnClickListener { playerManager.prevAyah() }
+        b.btnNextAyah.setOnClickListener { playerManager.nextAyah() }
+        b.btnPrevSurah.setOnClickListener { playerManager.prevSurah() }
+        b.btnNextSurah.setOnClickListener { playerManager.nextSurah() }
+
+        b.btnRepeatMode.setOnClickListener {
+            val mode = playerManager.cycleRepeatMode()
+            Toast.makeText(this, "Repeat: ${mode.name}", Toast.LENGTH_SHORT).show()
+        }
+
+        b.btnPlaybackSpeed.setOnClickListener {
+            val nextSpeed = when (playerManager.state.value.playbackSpeed) {
+                1.0f -> 1.25f
+                1.25f -> 1.5f
+                1.5f -> 0.75f
+                else -> 1.0f
+            }
+            playerManager.setPlaybackSpeed(nextSpeed)
+            b.btnPlaybackSpeed.text = "${nextSpeed}x"
+        }
+
+        b.btnBookmarkAyah.setOnClickListener {
+            val ayah = playerManager.state.value.currentAyah
+            toggleBookmark(ayah)
+        }
+
+        b.btnWordByWord.setOnClickListener {
+            settings.showWordByWord = !settings.showWordByWord
+            adapter.showWordByWord = settings.showWordByWord
+            adapter.notifyDataSetChanged()
+            Toast.makeText(this, if (settings.showWordByWord) "Word-by-word ON" else "Word-by-word OFF", Toast.LENGTH_SHORT).show()
+        }
+
+        b.btnSurahInfo.setOnClickListener {
+            showSurahInfoModal()
+        }
+
+        b.btnBackgroundTheme.setOnClickListener {
+            showBackgroundPicker()
+        }
+
+        b.btnFullscreen.setOnClickListener {
+            toggleFullscreen(true)
+        }
+
+        b.playerSeekBar.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+            override fun onProgressChanged(seekBar: SeekBar?, progress: Int, fromUser: Boolean) {
+                if (fromUser) {
+                    val dur = playerManager.state.value.durationMs
+                    if (dur > 0) {
+                        val seekMs = (progress.toLong() * dur) / 1000L
+                        b.textTimeCurrent.text = formatTime(seekMs)
+                    }
+                }
+            }
+
+            override fun onStartTrackingTouch(seekBar: SeekBar?) {
+                isUserSeeking = true
+            }
+
+            override fun onStopTrackingTouch(seekBar: SeekBar?) {
+                val dur = playerManager.state.value.durationMs
+                val prog = seekBar?.progress ?: 0
+                if (dur > 0) {
+                    val seekMs = (prog.toLong() * dur) / 1000L
+                    playerManager.seekToPosition(seekMs)
+                }
+                isUserSeeking = false
+            }
+        })
+    }
+
+    private fun setupFullscreenHud() {
+        b.hudBtnPlayPause.setOnClickListener {
+            playerManager.togglePlay()
+            showHudTemporarily()
+        }
+        b.hudBtnPrevAyah.setOnClickListener {
+            playerManager.prevAyah()
+            showHudTemporarily()
+        }
+        b.hudBtnNextAyah.setOnClickListener {
+            playerManager.nextAyah()
+            showHudTemporarily()
+        }
+        b.hudBtnTheme.setOnClickListener {
+            cycleBackgroundArtwork()
+        }
+        b.hudBtnExitFullscreen.setOnClickListener {
+            toggleFullscreen(false)
+        }
+    }
+
+    private fun observeState() {
+        lifecycleScope.launch {
+            playerManager.state.collectLatest { state ->
+                updateUI(state)
+            }
+        }
+    }
+
+    private fun updateUI(state: PlayerState) {
+        val surah = state.surah ?: return
+
+        b.playerSurahTitle.text = "${surah.number}. ${surah.nameEnglish} • ${surah.nameArabic}"
+        b.playerReciterSubtitle.text = "${state.reciter?.name ?: "Holy Quran"} (${state.moshaf?.name ?: ""})"
+        b.textCurrentAyahNumber.text = "Ayah ${state.currentAyah} / ${surah.ayahCount}"
+
+        b.badgeSyncMethod.text = if (state.isEstimatedTiming) {
+            "⏱️ Smart Estimated Sync"
+        } else {
+            "⚡ Synced (Official Timings)"
+        }
+
+        b.btnPlayPause.setImageResource(
+            if (state.isPlaying) R.drawable.ic_pause else R.drawable.ic_play_arrow
+        )
+        b.hudBtnPlayPause.setImageResource(
+            if (state.isPlaying) R.drawable.ic_pause else R.drawable.ic_play_arrow
+        )
+
+        b.btnRepeatMode.setImageResource(R.drawable.ic_repeat)
+        b.btnRepeatMode.setColorFilter(
+            getColor(
+                when (state.repeatMode) {
+                    RepeatMode.OFF -> com.quransync.core.R.color.text_secondary
+                    RepeatMode.SURAH -> com.quransync.core.R.color.gold
+                    RepeatMode.AYAH -> com.quransync.core.R.color.gold_bright
+                }
+            )
+        )
+
+        b.btnPlaybackSpeed.text = "${state.playbackSpeed}x"
+
+        if (!isUserSeeking && state.durationMs > 0) {
+            val progress = ((state.positionMs * 1000L) / state.durationMs).toInt()
+            b.playerSeekBar.progress = progress
+            b.textTimeCurrent.text = formatTime(state.positionMs)
+            b.textTimeTotal.text = formatTime(state.durationMs)
+        }
+
+        // Check if surah ayahs need reloading
+        if (adapter.itemCount != state.ayahs.size || adapter.itemCount == 0) {
+            lifecycleScope.launch {
+                bookmarkedAyahs = repo.bookmarkedAyahs(surah.number)
+                wordsMap = repo.words(surah.number)
+                adapter.submit(state.ayahs, state.currentAyah, bookmarkedAyahs, wordsMap)
+                updateBookmarkButton(state.currentAyah)
+            }
+        } else {
+            adapter.updateCurrentAyah(state.currentAyah)
+            updateBookmarkButton(state.currentAyah)
+        }
+
+        // Auto-scroll to active Ayah smoothly
+        if (settings.autoScroll && state.currentAyah != lastScrolledAyah) {
+            lastScrolledAyah = state.currentAyah
+            val targetIdx = (state.currentAyah - 1).coerceAtLeast(0)
+            val scroller = object : LinearSmoothScroller(this) {
+                override fun getVerticalSnapPreference(): Int = SNAP_TO_START
+            }
+            scroller.targetPosition = targetIdx
+            b.recyclerAyahs.layoutManager?.startSmoothScroll(scroller)
+        }
+    }
+
+    private fun updateBookmarkButton(ayahNumber: Int) {
+        val isBm = bookmarkedAyahs.contains(ayahNumber)
+        b.btnBookmarkAyah.setImageResource(
+            if (isBm) R.drawable.ic_bookmark else R.drawable.ic_bookmark_border
+        )
+    }
+
+    private fun toggleBookmark(ayahNumber: Int) {
+        val s = playerManager.state.value.surah?.number ?: return
+        lifecycleScope.launch {
+            val isNowBookmarked = repo.toggleBookmark(s, ayahNumber)
+            bookmarkedAyahs = repo.bookmarkedAyahs(s)
+            adapter.updateBookmarks(bookmarkedAyahs)
+            updateBookmarkButton(ayahNumber)
+            Toast.makeText(
+                this@PlayerActivity,
+                if (isNowBookmarked) "★ Ayah $ayahNumber bookmarked" else "Bookmark removed",
+                Toast.LENGTH_SHORT
+            ).show()
+        }
+    }
+
+    private fun toggleFullscreen(enabled: Boolean) {
+        isFullscreen = enabled
+        val insetsController = WindowCompat.getInsetsController(window, window.decorView)
+
+        if (enabled) {
+            b.playerTopBar.visibility = View.GONE
+            b.playerBottomControls.visibility = View.GONE
+            applyBackgroundTheme(QuranBackgroundHelper.getTheme(settings.backgroundTheme))
+            insetsController.hide(WindowInsetsCompat.Type.systemBars())
+            insetsController.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+            showHudTemporarily()
+            Toast.makeText(this, "Fullscreen Mushaf mode. Tap screen to reveal controls.", Toast.LENGTH_SHORT).show()
+        } else {
+            b.playerTopBar.visibility = View.VISIBLE
+            b.playerBottomControls.visibility = View.VISIBLE
+            b.hudOverlay.visibility = View.GONE
+            b.playerBackgroundImageView.visibility = View.GONE
+            b.playerBackgroundScrimView.visibility = View.GONE
+            handler.removeCallbacks(hideHudRunnable)
+            insetsController.show(WindowInsetsCompat.Type.systemBars())
+        }
+    }
+
+    private fun showHudTemporarily() {
+        if (!isFullscreen) return
+        b.hudOverlay.visibility = View.VISIBLE
+        handler.removeCallbacks(hideHudRunnable)
+        handler.postDelayed(hideHudRunnable, 3500)
+    }
+
+    private fun applyBackgroundTheme(theme: QuranBackgroundTheme) {
+        val res = theme.drawableRes
+        if (res != null && isFullscreen) {
+            b.playerBackgroundImageView.visibility = View.VISIBLE
+            b.playerBackgroundImageView.setImageResource(res)
+            b.playerBackgroundScrimView.visibility = View.VISIBLE
+            b.playerBackgroundScrimView.setBackgroundColor(if (theme.isLight) 0x1A000000 else 0x4D000000)
+        } else {
+            b.playerBackgroundImageView.visibility = View.GONE
+            b.playerBackgroundScrimView.visibility = View.GONE
+        }
+    }
+
+    private fun cycleBackgroundArtwork() {
+        val next = QuranBackgroundHelper.getNextTheme(settings.backgroundTheme)
+        settings.backgroundTheme = next.key
+        applyBackgroundTheme(next)
+        Toast.makeText(this, next.displayName, Toast.LENGTH_SHORT).show()
+        showHudTemporarily()
+    }
+
+    private fun showBackgroundPicker() {
+        val themes = QuranBackgroundHelper.allThemes
+        val items = themes.map { "${it.displayName}\n${it.subtitle}" }.toTypedArray()
+        val current = QuranBackgroundHelper.getTheme(settings.backgroundTheme)
+        val currentIdx = themes.indexOf(current).coerceAtLeast(0)
+
+        AlertDialog.Builder(this)
+            .setTitle(getString(R.string.choose_background))
+            .setSingleChoiceItems(items, currentIdx) { dialog, which ->
+                val chosen = themes[which]
+                settings.backgroundTheme = chosen.key
+                applyBackgroundTheme(chosen)
+                Toast.makeText(this, "Active: ${chosen.displayName}", Toast.LENGTH_SHORT).show()
+                dialog.dismiss()
+            }
+            .setNegativeButton("Cancel", null)
+            .show()
+    }
+
+    override fun onWindowFocusChanged(hasFocus: Boolean) {
+        super.onWindowFocusChanged(hasFocus)
+        if (hasFocus && isFullscreen) {
+            val insetsController = WindowCompat.getInsetsController(window, window.decorView)
+            insetsController.hide(WindowInsetsCompat.Type.systemBars())
+            insetsController.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+        }
+    }
+
+    override fun onDestroy() {
+        super.onDestroy()
+        handler.removeCallbacks(hideHudRunnable)
+    }
+
+    private fun showSurahInfoModal() {
+        val s = playerManager.state.value.surah ?: return
+        lifecycleScope.launch {
+            val info = repo.chapterInfo(s.number)
+            val summary = info?.summary?.ifBlank { null }
+                ?: "${s.nameEnglish} (${s.nameArabic}) is the ${s.number}th chapter of the Holy Quran, revealed in ${s.revelationPlace} with ${s.ayahCount} verses."
+
+            AlertDialog.Builder(this@PlayerActivity)
+                .setTitle("${s.number}. ${s.nameEnglish} (${s.nameArabic})")
+                .setMessage(summary)
+                .setPositiveButton("Close", null)
+                .show()
+        }
+    }
+
+    private fun formatTime(ms: Long): String {
+        val totalSec = (ms / 1000).coerceAtLeast(0)
+        val m = totalSec / 60
+        val s = totalSec % 60
+        return "%02d:%02d".format(m, s)
+    }
+}

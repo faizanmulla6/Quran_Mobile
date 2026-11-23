@@ -1,0 +1,167 @@
+package com.quransync.core.data
+
+import android.content.Context
+
+/** Settings shared by the TV and phone apps: offline mode and favorite reciters. */
+class AppSettings(context: Context) {
+    private val sp = context.applicationContext
+        .getSharedPreferences("quransync_settings", Context.MODE_PRIVATE)
+
+    /** When on: no network calls; only downloaded audio and cached text/timings are used. */
+    var offlineMode: Boolean
+        get() = sp.getBoolean("offline", false)
+        set(v) = sp.edit().putBoolean("offline", v).apply()
+
+    var favoriteReciters: Set<Int>
+        get() {
+            val saved = sp.getStringSet("fav_reciters", null)
+            if (saved == null) {
+                // Pre-seed world-renowned favorites: Mishary Rashid Alafasy (118) and Abdul Basit (1)
+                val defaults = setOf(118, 1)
+                sp.edit().putStringSet("fav_reciters", defaults.map { it.toString() }.toSet()).apply()
+                return defaults
+            }
+            return saved.mapNotNull { it.toIntOrNull() }.toSet()
+        }
+        set(v) = sp.edit().putStringSet("fav_reciters", v.map { it.toString() }.toSet()).apply()
+
+    fun isFavorite(reciterId: Int): Boolean = reciterId in favoriteReciters
+
+    /** Returns true when the reciter is a favorite after the call. */
+    fun toggleFavorite(reciterId: Int): Boolean {
+        val s = favoriteReciters.toMutableSet()
+        val added = if (s.contains(reciterId)) {
+            s.remove(reciterId)
+            false
+        } else {
+            s.add(reciterId)
+            true
+        }
+        favoriteReciters = s
+        return added
+    }
+
+    /** Arabic font size in SP (e.g. 36, 44, 54, 64) */
+    var arabicFontSize: Int
+        get() = sp.getInt("arabic_font_size", 44)
+        set(v) = sp.edit().putInt("arabic_font_size", v).apply()
+
+    /** Whether to show English translation below Arabic verses */
+    var showTranslation: Boolean
+        get() = sp.getBoolean("show_translation", true)
+        set(v) = sp.edit().putBoolean("show_translation", v).apply()
+
+    /** Whether to show English translation on fullscreen ayah overlay (default false for pure Arabic Mushaf) */
+    var showTranslationInFullscreen: Boolean
+        get() = sp.getBoolean("show_translation_fullscreen", false)
+        set(v) = sp.edit().putBoolean("show_translation_fullscreen", v).apply()
+
+    /** Translation font size in SP */
+    var translationFontSize: Int
+        get() = sp.getInt("translation_font_size", 20)
+        set(v) = sp.edit().putInt("translation_font_size", v).apply()
+
+    /** Whether to open player directly in full screen mode */
+    var fullScreenDefault: Boolean
+        get() = sp.getBoolean("fullscreen_default", false)
+        set(v) = sp.edit().putBoolean("fullscreen_default", v).apply()
+
+    /** Auto-scroll to active ayah */
+    var autoScroll: Boolean
+        get() = sp.getBoolean("auto_scroll", true)
+        set(v) = sp.edit().putBoolean("auto_scroll", v).apply()
+
+    /** Auto-play next surah when current one finishes */
+    var autoPlayNextSurah: Boolean
+        get() = sp.getBoolean("auto_play_next", true)
+        set(v) = sp.edit().putBoolean("auto_play_next", v).apply()
+
+    /** Default repeat mode: "OFF", "AYAH", "SURAH" */
+    var defaultRepeatMode: String
+        get() = sp.getString("default_repeat", "OFF") ?: "OFF"
+        set(v) = sp.edit().putString("default_repeat", v).apply()
+
+    /** Background Theme: DARK_EMERALD, LIGHT_PARCHMENT, MAKKAH, MADINAH, ARABESQUE, CUSTOM */
+    var backgroundTheme: String
+        get() = sp.getString("bg_theme", "DARK_EMERALD") ?: "DARK_EMERALD"
+        set(v) = sp.edit().putString("bg_theme", v).apply()
+
+    /** Custom background image path or URL */
+    var customBackgroundImage: String?
+        get() = sp.getString("custom_bg_image", null)
+        set(v) = sp.edit().putString("custom_bg_image", v).apply()
+
+    /** Scrim overlay percentage: 20, 40, 60 */
+    var backgroundScrimPercent: Int
+        get() = sp.getInt("bg_scrim_pct", 40)
+        set(v) = sp.edit().putInt("bg_scrim_pct", v).apply()
+
+    /** Whether to show Word-by-Word translation breakdown (powered by Quran Foundation API) */
+    var showWordByWord: Boolean
+        get() = sp.getBoolean("show_word_by_word", false)
+        set(v) = sp.edit().putBoolean("show_word_by_word", v).apply()
+
+    /** Quran script & typography: MUSHAF_UTHMANI, INDO_PAK, AMIRI_NASKH, SYSTEM_SERIF, SYSTEM_CLEAN */
+    var quranScriptFont: String
+        get() = sp.getString("quran_script_font", "MUSHAF_UTHMANI") ?: "MUSHAF_UTHMANI"
+        set(v) = sp.edit().putString("quran_script_font", v).apply()
+
+    // ---------------------------------------------------- API Source Management
+
+    /** Enable Quran Foundation official API (OAuth2) */
+    var apiQuranFoundationEnabled: Boolean
+        get() = sp.getBoolean("api_qf_enabled", true)
+        set(v) = sp.edit().putBoolean("api_qf_enabled", v).apply()
+
+    /** Enable Quran.com Public API v4 fallback */
+    var apiQuranComEnabled: Boolean
+        get() = sp.getBoolean("api_quran_com_enabled", true)
+        set(v) = sp.edit().putBoolean("api_quran_com_enabled", v).apply()
+
+    /** Enable MP3Quran.net Audio API */
+    var apiMp3QuranEnabled: Boolean
+        get() = sp.getBoolean("api_mp3quran_enabled", true)
+        set(v) = sp.edit().putBoolean("api_mp3quran_enabled", v).apply()
+
+    /** Enable Zekr Online Timings Fallback API */
+    var apiZekrEnabled: Boolean
+        get() = sp.getBoolean("api_zekr_enabled", true)
+        set(v) = sp.edit().putBoolean("api_zekr_enabled", v).apply()
+
+    // ---------------------------------------------------- Playback & Device State
+
+    /** Active selected Moshaf ID (default: 118 - Mishary Alafasy Hafs) */
+    var activeMoshafId: Int
+        get() = sp.getInt("active_moshaf_id", 118)
+        set(v) = sp.edit().putInt("active_moshaf_id", v).apply()
+
+    /** Active selected Reciter ID */
+    var activeReciterId: Int
+        get() = sp.getInt("active_reciter_id", 118)
+        set(v) = sp.edit().putInt("active_reciter_id", v).apply()
+
+    /** Last played Surah number (1-114) */
+    var activeSurah: Int
+        get() = sp.getInt("active_surah", 1)
+        set(v) = sp.edit().putInt("active_surah", v).apply()
+
+    /** Last played Ayah number */
+    var activeAyah: Int
+        get() = sp.getInt("active_ayah", 1)
+        set(v) = sp.edit().putInt("active_ayah", v).apply()
+
+    /** Playback speed (0.75x, 1.0x, 1.25x, 1.5x) */
+    var playbackSpeed: Float
+        get() = sp.getFloat("playback_speed", 1.0f)
+        set(v) = sp.edit().putFloat("playback_speed", v).apply()
+
+    /** Car stereo mode manual override / preference */
+    var carModeManual: Boolean
+        get() = sp.getBoolean("car_mode_manual", false)
+        set(v) = sp.edit().putBoolean("car_mode_manual", v).apply()
+
+    /** Tablet split/two-pane view preference */
+    var tabletSplitView: Boolean
+        get() = sp.getBoolean("tablet_split_view", true)
+        set(v) = sp.edit().putBoolean("tablet_split_view", v).apply()
+}

@@ -1,0 +1,473 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:id="@+id/carModeRoot"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/car_bg"
+    android:keepScreenOn="true"
+    android:theme="@style/Theme.QuranSync.CarMode">
+
+    <!-- High-Resolution Vector Background Artwork Layer -->
+    <ImageView
+        android:id="@+id/carBackgroundImageView"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:scaleType="centerCrop"
+        android:src="@drawable/bg_img_kaaba_night"
+        tools:ignore="ContentDescription" />
+
+    <!-- Contrast Scrim Layer for legibility over artwork -->
+    <View
+        android:id="@+id/carBackgroundScrimView"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:background="#4D000000" />
+
+    <!-- Main Content: Horizontal split in normal mode; left section expands to 100% in fullscreen -->
+    <LinearLayout
+        android:id="@+id/carMainContent"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:orientation="horizontal">
+
+        <!-- LEFT SECTION (60% normally, 100% in fullscreen): Glanceable Large Display -->
+        <LinearLayout
+            android:id="@+id/carDisplaySection"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1.4"
+            android:orientation="vertical"
+            android:padding="18dp">
+
+            <!-- Header Row: App Name, Artwork Picker, Fullscreen Toggle, Choose Surah Button, Exit Car Mode -->
+            <LinearLayout
+                android:id="@+id/carHeaderRow"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <TextView
+                    android:id="@+id/carHeaderTitle"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="🚗 CAR STEREO MODE"
+                    android:textColor="@color/car_accent"
+                    android:textSize="13sp"
+                    android:textStyle="bold" />
+
+                <View
+                    android:layout_width="0dp"
+                    android:layout_height="1dp"
+                    android:layout_weight="1" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/carBtnTheme"
+                    style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+                    android:layout_width="wrap_content"
+                    android:layout_height="44dp"
+                    android:layout_marginEnd="8dp"
+                    android:text="@string/car_artwork"
+                    app:icon="@drawable/ic_wallpaper"
+                    app:iconTint="@color/car_text_primary"
+                    android:textColor="@color/car_text_primary"
+                    android:textSize="12sp"
+                    app:cornerRadius="22dp"
+                    app:strokeColor="@color/car_btn_pressed" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/carBtnFullscreen"
+                    style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+                    android:layout_width="wrap_content"
+                    android:layout_height="44dp"
+                    android:layout_marginEnd="8dp"
+                    android:text="@string/fullscreen_mode"
+                    app:icon="@drawable/ic_fullscreen"
+                    app:iconTint="@color/car_text_primary"
+                    android:textColor="@color/car_text_primary"
+                    android:textSize="12sp"
+                    app:cornerRadius="22dp"
+                    app:strokeColor="@color/car_btn_pressed" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/carBtnQuickSurah"
+                    style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+                    android:layout_width="wrap_content"
+                    android:layout_height="44dp"
+                    android:layout_marginEnd="8dp"
+                    android:text="@string/car_quick_surah"
+                    android:textColor="@color/car_text_primary"
+                    android:textSize="12sp"
+                    app:cornerRadius="22dp"
+                    app:strokeColor="@color/car_btn_pressed" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/carBtnExit"
+                    style="@style/Widget.MaterialComponents.Button.TextButton"
+                    android:layout_width="wrap_content"
+                    android:layout_height="44dp"
+                    android:text="Exit"
+                    android:textColor="@color/car_text_secondary"
+                    android:textSize="13sp" />
+            </LinearLayout>
+
+            <!-- Surah Title & Reciter Information Card -->
+            <LinearLayout
+                android:id="@+id/carSurahInfoRow"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <TextView
+                    android:id="@+id/carSurahNumberBadge"
+                    android:layout_width="48dp"
+                    android:layout_height="48dp"
+                    android:background="@drawable/bg_surah_number"
+                    android:gravity="center"
+                    android:text="1"
+                    android:textColor="@color/gold_bright"
+                    android:textSize="18sp"
+                    android:textStyle="bold" />
+
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:layout_marginStart="14dp"
+                    android:orientation="vertical">
+
+                    <TextView
+                        android:id="@+id/carSurahTitle"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:ellipsize="end"
+                        android:maxLines="1"
+                        android:text="1. Al-Fatihah (الفَاتِحَة)"
+                        android:textColor="@color/car_text_primary"
+                        android:textSize="22sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:id="@+id/carReciterSubtitle"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="2dp"
+                        android:ellipsize="end"
+                        android:maxLines="1"
+                        android:text="Mishary Rashid Alafasy • Hafs A'n Assem"
+                        android:textColor="@color/car_accent"
+                        android:textSize="14sp" />
+                </LinearLayout>
+
+                <TextView
+                    android:id="@+id/carAyahCounterBadge"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:background="@drawable/bg_badge"
+                    android:paddingStart="12dp"
+                    android:paddingEnd="12dp"
+                    android:paddingTop="6dp"
+                    android:paddingBottom="6dp"
+                    android:text="Ayah 1 / 7"
+                    android:textColor="@color/gold_bright"
+                    android:textSize="14sp"
+                    android:textStyle="bold" />
+
+                <!-- Visible directly in Fullscreen header for one-touch exit -->
+                <ImageButton
+                    android:id="@+id/carBtnExitFullscreenTop"
+                    android:layout_width="44dp"
+                    android:layout_height="44dp"
+                    android:layout_marginStart="10dp"
+                    android:background="?attr/selectableItemBackgroundBorderless"
+                    android:contentDescription="@string/exit_fullscreen"
+                    android:src="@drawable/ic_fullscreen_exit"
+                    android:visibility="gone"
+                    app:tint="@color/gold_bright" />
+            </LinearLayout>
+
+            <!-- Divider Line -->
+            <View
+                android:id="@+id/carDivider"
+                android:layout_width="match_parent"
+                android:layout_height="1dp"
+                android:layout_marginTop="12dp"
+                android:layout_marginBottom="12dp"
+                android:background="@color/divider" />
+
+            <!-- Large Glanceable Active Ayah Display -->
+            <ScrollView
+                android:id="@+id/carScrollView"
+                android:layout_width="match_parent"
+                android:layout_height="0dp"
+                android:layout_weight="1"
+                android:fillViewport="true">
+
+                <LinearLayout
+                    android:id="@+id/carAyahContainer"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="center"
+                    android:orientation="vertical"
+                    android:padding="8dp">
+
+                    <TextView
+                        android:id="@+id/carTextArabic"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:fontFamily="@font/mushaf_uthmani"
+                        android:gravity="center"
+                        android:lineSpacingMultiplier="1.4"
+                        android:text="بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ"
+                        android:textColor="@color/car_text_primary"
+                        android:textSize="44sp" />
+
+                    <TextView
+                        android:id="@+id/carTextTranslation"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="14dp"
+                        android:gravity="center"
+                        android:lineSpacingMultiplier="1.3"
+                        android:text="In the name of Allah, the Entirely Merciful, the Especially Merciful."
+                        android:textColor="@color/car_text_secondary"
+                        android:textSize="18sp" />
+                </LinearLayout>
+            </ScrollView>
+        </LinearLayout>
+
+        <!-- RIGHT SECTION (40%): Driver Big Control Buttons & Scrub Bar -->
+        <LinearLayout
+            android:id="@+id/carControlsPanel"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:background="@color/car_surface"
+            android:elevation="8dp"
+            android:gravity="center"
+            android:orientation="vertical"
+            android:paddingStart="24dp"
+            android:paddingEnd="24dp"
+            android:paddingTop="16dp"
+            android:paddingBottom="16dp">
+
+            <!-- Progress and Elapsed Time -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <TextView
+                    android:id="@+id/carTimeCurrent"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="00:00"
+                    android:textColor="@color/car_text_secondary"
+                    android:textSize="14sp" />
+
+                <SeekBar
+                    android:id="@+id/carSeekBar"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:max="1000"
+                    android:progressTint="@color/car_accent"
+                    android:thumbTint="@color/car_accent" />
+
+                <TextView
+                    android:id="@+id/carTimeTotal"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="00:00"
+                    android:textColor="@color/car_text_secondary"
+                    android:textSize="14sp" />
+            </LinearLayout>
+
+            <!-- Huge Main Driving Controls: Row 1 (Skip Ayah & Big Play/Pause) -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="18dp"
+                android:gravity="center"
+                android:orientation="horizontal">
+
+                <!-- Previous Ayah Button (70dp) -->
+                <ImageButton
+                    android:id="@+id/carBtnPrevAyah"
+                    android:layout_width="70dp"
+                    android:layout_height="70dp"
+                    android:background="@drawable/bg_button"
+                    android:contentDescription="Previous Ayah"
+                    android:src="@drawable/ic_skip_previous"
+                    app:tint="@color/car_text_primary" />
+
+                <!-- Massive Play / Pause Button (90dp) -->
+                <ImageButton
+                    android:id="@+id/carBtnPlayPause"
+                    android:layout_width="92dp"
+                    android:layout_height="92dp"
+                    android:layout_marginStart="20dp"
+                    android:layout_marginEnd="20dp"
+                    android:background="@drawable/bg_surah_number"
+                    android:contentDescription="Play or Pause"
+                    android:src="@drawable/ic_play_arrow"
+                    app:tint="@color/gold_bright" />
+
+                <!-- Next Ayah Button (70dp) -->
+                <ImageButton
+                    android:id="@+id/carBtnNextAyah"
+                    android:layout_width="70dp"
+                    android:layout_height="70dp"
+                    android:background="@drawable/bg_button"
+                    android:contentDescription="Next Ayah"
+                    android:src="@drawable/ic_skip_next"
+                    app:tint="@color/car_text_primary" />
+            </LinearLayout>
+
+            <!-- Driving Controls: Row 2 (Previous Surah, Repeat Mode, Next Surah) -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="20dp"
+                android:gravity="center"
+                android:orientation="horizontal">
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/carBtnPrevSurah"
+                    style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+                    android:layout_width="0dp"
+                    android:layout_height="52dp"
+                    android:layout_weight="1"
+                    android:layout_marginEnd="6dp"
+                    android:text="◀ Prev Surah"
+                    android:textColor="@color/car_text_primary"
+                    android:textSize="12sp"
+                    app:cornerRadius="12dp"
+                    app:strokeColor="@color/car_btn_pressed" />
+
+                <!-- Repeat Mode Icon Button -->
+                <ImageButton
+                    android:id="@+id/carBtnRepeat"
+                    android:layout_width="52dp"
+                    android:layout_height="52dp"
+                    android:background="@drawable/bg_button"
+                    android:contentDescription="Repeat Mode"
+                    android:src="@drawable/ic_repeat"
+                    app:tint="@color/car_text_secondary" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/carBtnNextSurah"
+                    style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+                    android:layout_width="0dp"
+                    android:layout_height="52dp"
+                    android:layout_weight="1"
+                    android:layout_marginStart="6dp"
+                    android:text="Next Surah ▶"
+                    android:textColor="@color/car_text_primary"
+                    android:textSize="12sp"
+                    app:cornerRadius="12dp"
+                    app:strokeColor="@color/car_btn_pressed" />
+            </LinearLayout>
+        </LinearLayout>
+    </LinearLayout>
+
+    <!-- Fullscreen Floating Car HUD Overlay (Visible temporarily when tapping screen in fullscreen) -->
+    <LinearLayout
+        android:id="@+id/carHudOverlay"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="bottom|center_horizontal"
+        android:layout_marginBottom="22dp"
+        android:background="@drawable/bg_hud"
+        android:gravity="center"
+        android:orientation="horizontal"
+        android:paddingStart="20dp"
+        android:paddingEnd="20dp"
+        android:paddingTop="10dp"
+        android:paddingBottom="10dp"
+        android:visibility="gone">
+
+        <!-- Previous Ayah Button -->
+        <ImageButton
+            android:id="@+id/carHudBtnPrevAyah"
+            android:layout_width="56dp"
+            android:layout_height="56dp"
+            android:background="@drawable/bg_button"
+            android:contentDescription="Previous Ayah"
+            android:src="@drawable/ic_skip_previous"
+            app:tint="@color/car_text_primary" />
+
+        <!-- Play / Pause Button -->
+        <ImageButton
+            android:id="@+id/carHudBtnPlayPause"
+            android:layout_width="72dp"
+            android:layout_height="72dp"
+            android:layout_marginStart="14dp"
+            android:layout_marginEnd="14dp"
+            android:background="@drawable/bg_surah_number"
+            android:contentDescription="Play or Pause"
+            android:src="@drawable/ic_play_arrow"
+            app:tint="@color/gold_bright" />
+
+        <!-- Next Ayah Button -->
+        <ImageButton
+            android:id="@+id/carHudBtnNextAyah"
+            android:layout_width="56dp"
+            android:layout_height="56dp"
+            android:background="@drawable/bg_button"
+            android:contentDescription="Next Ayah"
+            android:src="@drawable/ic_skip_next"
+            app:tint="@color/car_text_primary" />
+
+        <!-- Repeat Mode -->
+        <ImageButton
+            android:id="@+id/carHudBtnRepeat"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:layout_marginStart="14dp"
+            android:background="@drawable/bg_button"
+            android:contentDescription="Repeat Mode"
+            android:src="@drawable/ic_repeat"
+            app:tint="@color/car_text_secondary" />
+
+        <!-- Background Artwork Switcher -->
+        <ImageButton
+            android:id="@+id/carHudBtnTheme"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:layout_marginStart="14dp"
+            android:background="@drawable/bg_button"
+            android:contentDescription="@string/car_artwork"
+            android:src="@drawable/ic_wallpaper"
+            app:tint="@color/car_accent" />
+
+        <!-- Choose Surah Button -->
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/carHudBtnQuickSurah"
+            style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+            android:layout_width="wrap_content"
+            android:layout_height="44dp"
+            android:layout_marginStart="14dp"
+            android:text="@string/car_quick_surah"
+            android:textColor="@color/car_text_primary"
+            android:textSize="12sp"
+            app:cornerRadius="22dp"
+            app:strokeColor="@color/car_btn_pressed" />
+
+        <!-- Exit Fullscreen Button -->
+        <ImageButton
+            android:id="@+id/carHudBtnExitFullscreen"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:layout_marginStart="14dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="@string/exit_fullscreen"
+            android:src="@drawable/ic_fullscreen_exit"
+            app:tint="@color/gold_bright" />
+    </LinearLayout>
+</FrameLayout>

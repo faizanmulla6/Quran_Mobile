@@ -1,0 +1,120 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="960dp"
+    android:height="540dp"
+    android:viewportWidth="1920"
+    android:viewportHeight="1080">
+
+    <!-- Deep Midnight Teal/Navy Base Background -->
+    <path
+        android:fillColor="#060C14"
+        android:pathData="M0,0h1920v1080h-1920z" />
+
+    <!-- Ambient Subtle Geometric Atmosphere -->
+    <path
+        android:fillAlpha="0.3"
+        android:fillColor="#0E1B2C"
+        android:pathData="M0,0 L1920,0 L1920,1080 L0,1080 Z" />
+
+    <!-- Outer Fine Gold Frame -->
+    <path
+        android:strokeColor="#C5A046"
+        android:strokeWidth="2"
+        android:strokeAlpha="0.4"
+        android:pathData="M30,30 L1890,30 L1890,1050 L30,1050 Z" />
+    <path
+        android:strokeColor="#C5A046"
+        android:strokeWidth="1"
+        android:strokeAlpha="0.25"
+        android:pathData="M38,38 L1882,38 L1882,1042 L38,1042 Z" />
+
+    <!-- ================= 8-POINT STAR ROSETTES AT FOUR CORNERS ================= -->
+    <!-- Top-Left 8-Point Islamic Star (Khatam) -->
+    <path
+        android:fillAlpha="0.3"
+        android:fillColor="#C5A046"
+        android:strokeColor="#DFC174"
+        android:strokeWidth="1.5"
+        android:pathData="M110,60 L140,80 L160,110 L140,140 L110,160 L80,140 L60,110 L80,80 Z" />
+    <path
+        android:fillAlpha="0.25"
+        android:fillColor="#0E2F3F"
+        android:strokeColor="#DFC174"
+        android:strokeWidth="1"
+        android:pathData="M110,75 L135,110 L110,145 L85,110 Z
+                         M75,110 L110,85 L145,110 L110,135 Z" />
+
+    <!-- Top-Right 8-Point Star -->
+    <path
+        android:fillAlpha="0.3"
+        android:fillColor="#C5A046"
+        android:strokeColor="#DFC174"
+        android:strokeWidth="1.5"
+        android:pathData="M1810,60 L1840,80 L1860,110 L1840,140 L1810,160 L1780,140 L1760,110 L1780,80 Z" />
+    <path
+        android:fillAlpha="0.25"
+        android:fillColor="#0E2F3F"
+        android:strokeColor="#DFC174"
+        android:strokeWidth="1"
+        android:pathData="M1810,75 L1835,110 L1810,145 L1785,110 Z
+                         M1775,110 L1810,85 L1845,110 L1810,135 Z" />
+
+    <!-- Bottom-Left 8-Point Star -->
+    <path
+        android:fillAlpha="0.3"
+        android:fillColor="#C5A046"
+        android:strokeColor="#DFC174"
+        android:strokeWidth="1.5"
+        android:pathData="M110,920 L140,940 L160,970 L140,1000 L110,1020 L80,1000 L60,970 L80,940 Z" />
+    <path
+        android:fillAlpha="0.25"
+        android:fillColor="#0E2F3F"
+        android:strokeColor="#DFC174"
+        android:strokeWidth="1"
+        android:pathData="M110,935 L135,970 L110,1005 L85,970 Z
+                         M75,970 L110,945 L145,970 L110,995 Z" />
+
+    <!-- Bottom-Right 8-Point Star -->
+    <path
+        android:fillAlpha="0.3"
+        android:fillColor="#C5A046"
+        android:strokeColor="#DFC174"
+        android:strokeWidth="1.5"
+        android:pathData="M1810,920 L1840,940 L1860,970 L1840,1000 L1810,1020 L1780,1000 L1760,970 L1780,940 Z" />
+    <path
+        android:fillAlpha="0.25"
+        android:fillColor="#0E2F3F"
+        android:strokeColor="#DFC174"
+        android:strokeWidth="1"
+        android:pathData="M1810,935 L1835,970 L1810,1005 L1785,970 Z
+                         M1775,970 L1810,945 L1845,970 L1810,995 Z" />
+
+    <!-- ================= GEOMETRIC LATTICE FRIEZE BANDS (TOP & BOTTOM) ================= -->
+    <path
+        android:strokeColor="#DFC174"
+        android:strokeWidth="1"
+        android:strokeAlpha="0.2"
+        android:pathData="M200,38 L240,68 L280,38 L320,68 L360,38 L400,68 L440,38 L480,68 L520,38 L560,68 L600,38 L640,68 L680,38 L720,68 L760,38 L800,68 L840,38 L880,68 L920,38 L960,68 L1000,38 L1040,68 L1080,38 L1120,68 L1160,38 L1200,68 L1240,38 L1280,68 L1320,38 L1360,68 L1400,38 L1440,68 L1480,38 L1520,68 L1560,38 L1600,68 L1640,38 L1680,68 L1720,38
+                         M200,68 L240,38 L280,68 L320,38 L360,68 L400,38 L440,68 L480,38 L520,68 L560,38 L600,68 L640,38 L680,68 L720,38 L760,68 L800,38 L840,68 L880,38 L920,68 L960,38 L1000,68 L1040,38 L1080,68 L1120,38 L1160,68 L1200,38 L1240,68 L1280,38 L1320,68 L1360,38 L1400,68 L1440,38 L1480,68 L1520,38 L1560,68 L1600,38 L1640,68 L1680,38 L1720,68" />
+
+    <path
+        android:strokeColor="#DFC174"
+        android:strokeWidth="1"
+        android:strokeAlpha="0.2"
+        android:pathData="M200,1012 L240,1042 L280,1012 L320,1042 L360,1012 L400,1042 L440,1012 L480,1042 L520,1012 L560,1042 L600,1012 L640,1042 L680,1012 L720,1042 L760,1012 L800,1042 L840,1012 L880,1042 L920,1012 L960,1042 L1000,1012 L1040,1042 L1080,1012 L1120,1042 L1160,1012 L1200,1042 L1240,1012 L1280,1042 L1320,1012 L1360,1042 L1400,1012 L1440,1042 L1480,1012 L1520,1042 L1560,1012 L1600,1042 L1640,1012 L1680,1042 L1720,1012
+                         M200,1042 L240,1012 L280,1042 L320,1012 L360,1042 L400,1012 L440,1042 L480,1012 L520,1042 L560,1012 L600,1042 L640,1012 L680,1042 L720,1012 L760,1042 L800,1012 L840,1042 L880,1012 L920,1042 L960,1012 L1000,1042 L1040,1012 L1080,1042 L1120,1012 L1160,1042 L1200,1012 L1240,1042 L1280,1012 L1320,1042 L1360,1012 L1400,1042 L1440,1012 L1480,1042 L1520,1012 L1560,1042 L1600,1012 L1640,1042 L1680,1012 L1720,1042" />
+
+    <!-- Center Medallion Star Motif (Subtle Watermark in Deep Background) -->
+    <path
+        android:fillAlpha="0.06"
+        android:fillColor="#C5A046"
+        android:strokeColor="#DFC174"
+        android:strokeWidth="1.5"
+        android:strokeAlpha="0.12"
+        android:pathData="M960,340 L1020,400 L1100,420 L1040,480 L1060,560 L960,520 L860,560 L880,480 L820,420 L900,400 Z" />
+
+    <!-- ================= TEXT READABILITY OVERLAY VIGNETTE ================= -->
+    <path
+        android:fillAlpha="0.6"
+        android:fillColor="#04080E"
+        android:pathData="M80,80 L1840,80 L1840,1000 L80,1000 Z" />
+</vector>

@@ -1,0 +1,176 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="1920dp"
+    android:height="1080dp"
+    android:viewportWidth="1920"
+    android:viewportHeight="1080">
+
+    <!-- Sky Background Base -->
+    <path
+        android:fillColor="#070A12"
+        android:pathData="M0,0h1920v1080h-1920z" />
+
+    <!-- Distant Atmospheric Blue Gradient Layers -->
+    <path
+        android:fillAlpha="0.4"
+        android:fillColor="#0E1B2D"
+        android:pathData="M0,450 C400,430 800,420 1200,430 C1600,440 1800,460 1920,480 L1920,1080 L0,1080 Z" />
+
+    <path
+        android:fillAlpha="0.3"
+        android:fillColor="#15263B"
+        android:pathData="M0,600 C500,580 960,570 1420,580 C1700,590 1850,600 1920,610 L1920,1080 L0,1080 Z" />
+
+    <!-- Stars in the upper night sky -->
+    <path
+        android:fillAlpha="0.75"
+        android:fillColor="#E8EEFF"
+        android:pathData="M180,80 l2,4 l4,2 l-4,2 l-2,4 l-2,-4 l-4,-2 l4,-2 z
+                         M340,140 l1.5,3 l3,1.5 l-3,1.5 l-1.5,3 l-1.5,-3 l-3,-1.5 l3,-1.5 z
+                         M520,70 l2,4 l4,2 l-4,2 l-2,4 l-2,-4 l-4,-2 l4,-2 z
+                         M780,110 l1.5,3 l3,1.5 l-3,1.5 l-1.5,3 l-1.5,-3 l-3,-1.5 l3,-1.5 z
+                         M980,60 l2,3 l3,2 l-3,2 l-2,3 l-2,-3 l-3,-2 l3,-2 z
+                         M1180,95 l1.5,3 l3,1.5 l-3,1.5 l-1.5,3 l-1.5,-3 l-3,-1.5 l3,-1.5 z
+                         M1420,75 l2,4 l4,2 l-4,2 l-2,4 l-2,-4 l-4,-2 l4,-2 z
+                         M1620,130 l1.5,3 l3,1.5 l-3,1.5 l-1.5,3 l-1.5,-3 l-3,-1.5 l3,-1.5 z
+                         M1780,85 l2,4 l4,2 l-4,2 l-2,4 l-2,-4 l-4,-2 l4,-2 z
+                         M260,200 l1.5,2 l2,1.5 l-2,1.5 l-1.5,2 l-1.5,-2 l-2,-1.5 l2,-1.5 z
+                         M1300,180 l1.5,2 l2,1.5 l-2,1.5 l-1.5,2 l-1.5,-2 l-2,-1.5 l2,-1.5 z
+                         M1680,220 l2,3 l3,2 l-3,2 l-2,3 l-2,-3 l-3,-2 l3,-2 z" />
+
+    <!-- Crescent Moon & Glow (Top Right) -->
+    <!-- Soft Moon Glow -->
+    <path
+        android:fillAlpha="0.12"
+        android:fillColor="#EED98B"
+        android:pathData="M1720,140 m-45,0 a45,45 0 1,0 90,0 a45,45 0 1,0 -90,0" />
+    <path
+        android:fillAlpha="0.25"
+        android:fillColor="#EED98B"
+        android:pathData="M1720,140 m-30,0 a30,30 0 1,0 60,0 a30,30 0 1,0 -60,0" />
+    <!-- Golden Crescent Moon -->
+    <path
+        android:fillColor="#F6E49E"
+        android:pathData="M1732,118 C1748,124 1754,142 1748,158 C1742,172 1726,178 1712,172 C1724,172 1736,164 1740,152 C1744,140 1738,126 1732,118 Z" />
+
+    <!-- Left Haram Minarets (Architectural Silhouette) -->
+    <!-- Far Left Minaret -->
+    <path
+        android:fillAlpha="0.4"
+        android:fillColor="#09101D"
+        android:pathData="M140,580 L145,360 L141,358 L141,310 L146,310 L148,220 L146,220 L146,180 L149,180 L149,140 L151,140 L151,110 L150,105 L150,90 L151,90 L151,75 L152,75 L152,90 L153,90 L153,105 L152,110 L152,140 L154,140 L154,180 L157,180 L155,220 L157,220 L159,310 L164,310 L164,358 L160,360 L165,580 Z" />
+    <!-- Left Inner Minaret -->
+    <path
+        android:fillAlpha="0.55"
+        android:fillColor="#09101D"
+        android:pathData="M240,640 L246,380 L242,378 L242,330 L247,330 L249,240 L247,240 L247,200 L250,200 L250,160 L252,160 L252,130 L251,125 L251,110 L252,110 L252,95 L253,95 L253,110 L254,110 L254,125 L253,130 L253,160 L255,160 L255,200 L258,200 L256,240 L258,240 L260,330 L265,330 L265,378 L261,380 L267,640 Z" />
+
+    <!-- Right Haram Minarets -->
+    <!-- Right Inner Minaret -->
+    <path
+        android:fillAlpha="0.55"
+        android:fillColor="#09101D"
+        android:pathData="M1660,640 L1666,380 L1662,378 L1662,330 L1667,330 L1669,240 L1667,240 L1667,200 L1670,200 L1670,160 L1672,160 L1672,130 L1671,125 L1671,110 L1672,110 L1672,95 L1673,95 L1673,110 L1674,110 L1674,125 L1673,130 L1673,160 L1675,160 L1675,200 L1678,200 L1676,240 L1678,240 L1680,330 L1685,330 L1685,378 L1681,380 L1687,640 Z" />
+    <!-- Far Right Minaret -->
+    <path
+        android:fillAlpha="0.4"
+        android:fillColor="#09101D"
+        android:pathData="M1760,580 L1765,360 L1761,358 L1761,310 L1766,310 L1768,220 L1766,220 L1766,180 L1769,180 L1769,140 L1771,140 L1771,110 L1770,105 L1770,90 L1771,90 L1771,75 L1772,75 L1772,90 L1773,90 L1773,105 L1772,110 L1772,140 L1774,140 L1774,180 L1777,180 L1775,220 L1777,220 L1779,310 L1784,310 L1784,358 L1780,360 L1785,580 Z" />
+
+    <!-- Illuminated Minaret Spires (Gold Tips) -->
+    <path
+        android:fillAlpha="0.75"
+        android:fillColor="#D8B550"
+        android:pathData="M151,75 L153,75 L152,65 Z
+                         M252,95 L254,95 L253,85 Z
+                         M1672,95 L1674,95 L1673,85 Z
+                         M1771,75 L1773,75 L1772,65 Z" />
+
+    <!-- Grand Mosque Colonnade Silhouette (Arcades in the Background) -->
+    <path
+        android:fillAlpha="0.35"
+        android:fillColor="#080D17"
+        android:pathData="M0,820 L1920,820 L1920,1080 L0,1080 Z" />
+
+    <!-- Mataf Courtyard Circular Arc Lines (Illuminated Marble) -->
+    <path
+        android:strokeAlpha="0.12"
+        android:strokeColor="#ECC968"
+        android:strokeWidth="1.5"
+        android:pathData="M350,960 C600,890 1320,890 1570,960
+                         M450,990 C680,930 1240,930 1470,990
+                         M560,1020 C760,970 1160,970 1360,1020" />
+
+    <!-- ================= THE HOLY KAABA (Centered at the Bottom) ================= -->
+    <!-- Gentle Amber Ambient Backlight behind the Kaaba -->
+    <path
+        android:fillAlpha="0.12"
+        android:fillColor="#E5B94E"
+        android:pathData="M810,750 C810,680 1110,680 1110,750 L1150,970 L770,970 Z" />
+
+    <!-- Kaaba Base Cube Body (Deep Velvet Black) -->
+    <path
+        android:fillColor="#0B0D11"
+        android:pathData="M830,730 L1090,730 L1090,965 L830,965 Z" />
+
+    <!-- Kaaba Top Rim Highlight (Dark Gold Thread Trim) -->
+    <path
+        android:fillColor="#8C742C"
+        android:pathData="M828,728 L1092,728 L1092,734 L828,734 Z" />
+
+    <!-- The Holy Kiswah Gilded Gold Belt (Hizam al-Kaaba) -->
+    <path
+        android:fillColor="#E2BD54"
+        android:pathData="M830,772 L1090,772 L1090,792 L830,792 Z" />
+
+    <!-- Kiswah Belt Calligraphic Panels Detail -->
+    <path
+        android:fillColor="#0C0E13"
+        android:pathData="M834,775 L866,775 L866,789 L834,789 Z
+                         M872,775 L916,775 L916,789 L872,789 Z
+                         M922,775 L966,775 L966,789 L922,789 Z
+                         M972,775 L1016,775 L1016,789 L972,789 Z
+                         M1022,775 L1066,775 L1066,789 L1022,789 Z
+                         M1072,775 L1086,775 L1086,789 L1072,789 Z" />
+
+    <!-- Gold Calligraphic Inscriptions inside Panels -->
+    <path
+        android:fillColor="#E8C966"
+        android:pathData="M836,781 h26 M874,781 h40 M924,781 h40 M974,781 h40 M1024,781 h40 M1074,781 h10"
+        android:strokeColor="#E8C966"
+        android:strokeWidth="1.5" />
+
+    <!-- Bab al-Kaaba (The Golden Door) on the Right Side of the Front Face -->
+    <path
+        android:fillColor="#D8B146"
+        android:pathData="M975,815 L1035,815 L1035,935 L975,935 Z" />
+    <path
+        android:fillColor="#9F7E24"
+        android:pathData="M980,820 L1030,820 L1030,930 L980,930 Z" />
+    <path
+        android:fillColor="#E7C65F"
+        android:pathData="M983,824 L1003,824 L1003,926 L983,926 Z
+                         M1007,824 L1027,824 L1027,926 L1007,926 Z" />
+
+    <!-- Shadhrawan (White Marble Base Border of Kaaba) -->
+    <path
+        android:fillAlpha="0.75"
+        android:fillColor="#C6CCD8"
+        android:pathData="M824,960 L1096,960 L1096,968 L824,968 Z" />
+
+    <!-- Al-Hajar al-Aswad (Black Stone Corner Indicator) -->
+    <path
+        android:fillColor="#E5C058"
+        android:pathData="M1087,936 m-4,0 a4,4 0 1,0 8,0 a4,4 0 1,0 -8,0" />
+
+    <!-- Lower Marble Floor / Horizon Platform -->
+    <path
+        android:fillColor="#060910"
+        android:pathData="M0,968 L1920,968 L1920,1080 L0,1080 Z" />
+
+    <!-- ================= TEXT READABILITY OVERLAY VIGNETTE ================= -->
+    <!-- Deep Semi-Transparent Dark Shield in Center where Verses Appear -->
+    <path
+        android:fillAlpha="0.55"
+        android:fillColor="#04060A"
+        android:pathData="M0,0h1920v780h-1920z" />
+</vector>

@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="bg_dark">#041D16</color>
+    <color name="bg_surface">#08281E</color>
+    <color name="bg_card">#0D3528</color>
+    <color name="bg_card_elevated">#124434</color>
+    <color name="bg_mini_player">#E605231B</color>
+
+    <!-- Car Mode High-Contrast Colors -->
+    <color name="car_bg">#000000</color>
+    <color name="car_surface">#121212</color>
+    <color name="car_card">#1A1A1A</color>
+    <color name="car_accent">#FFD700</color>
+    <color name="car_btn_bg">#252525</color>
+    <color name="car_btn_pressed">#3A3A3A</color>
+    <color name="car_text_primary">#FFFFFF</color>
+    <color name="car_text_secondary">#D0D0D0</color>
+    <color name="car_highlight">#004D40</color>
+
+    <color name="nav_bar_bg">#07241A</color>
+    <color name="nav_active">#FFD700</color>
+    <color name="nav_inactive">#8FA69B</color>
+
+    <color name="white">#FFFFFF</color>
+    <color name="black">#000000</color>
+    <color name="transparent">#00000000</color>
+</resources>

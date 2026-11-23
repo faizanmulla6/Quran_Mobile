@@ -1,0 +1,154 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="960dp"
+    android:height="540dp"
+    android:viewportWidth="1920"
+    android:viewportHeight="1080">
+
+    <!-- Twilight Sky: Deep Sapphire Indigo -->
+    <path
+        android:fillColor="#060914"
+        android:pathData="M0,0h1920v1080h-1920z" />
+
+    <!-- Distant Atmospheric Twilight Glow -->
+    <path
+        android:fillAlpha="0.35"
+        android:fillColor="#101B38"
+        android:pathData="M0,480 C400,450 960,440 1520,450 C1750,460 1850,470 1920,480 L1920,1080 L0,1080 Z" />
+
+    <path
+        android:fillAlpha="0.25"
+        android:fillColor="#1B2B52"
+        android:pathData="M0,640 C500,620 960,610 1420,620 C1700,630 1850,640 1920,650 L1920,1080 L0,1080 Z" />
+
+    <!-- Stars in the Twilight Sky -->
+    <path
+        android:fillAlpha="0.7"
+        android:fillColor="#E2E8FF"
+        android:pathData="M180,90 l1.5,3 l3,1.5 l-3,1.5 l-1.5,3 l-1.5,-3 l-3,-1.5 l3,-1.5 z
+                         M340,150 l2,4 l4,2 l-4,2 l-2,4 l-2,-4 l-4,-2 l4,-2 z
+                         M560,75 l1.5,3 l3,1.5 l-3,1.5 l-1.5,3 l-1.5,-3 l-3,-1.5 l3,-1.5 z
+                         M780,120 l2,3 l3,2 l-3,2 l-2,3 l-2,-3 l-3,-2 l3,-2 z
+                         M1020,70 l1.5,3 l3,1.5 l-3,1.5 l-1.5,3 l-1.5,-3 l-3,-1.5 l3,-1.5 z
+                         M1240,110 l2,4 l4,2 l-4,2 l-2,4 l-2,-4 l-4,-2 l4,-2 z
+                         M1460,65 l1.5,3 l3,1.5 l-3,1.5 l-1.5,3 l-1.5,-3 l-3,-1.5 l3,-1.5 z
+                         M1660,135 l2,4 l4,2 l-4,2 l-2,4 l-2,-4 l-4,-2 l4,-2 z
+                         M1800,80 l1.5,3 l3,1.5 l-3,1.5 l-1.5,3 l-1.5,-3 l-3,-1.5 l3,-1.5 z" />
+
+    <!-- Twilight Crescent Moon (Top Left) -->
+    <path
+        android:fillAlpha="0.1"
+        android:fillColor="#ECD98B"
+        android:pathData="M240,120 m-40,0 a40,40 0 1,0 80,0 a40,40 0 1,0 -80,0" />
+    <path
+        android:fillColor="#F6E7A0"
+        android:pathData="M232,102 C218,107 213,122 218,136 C223,148 237,153 249,148 C239,148 229,141 226,131 C223,121 227,109 232,102 Z" />
+
+    <!-- Ancient Arched Colonnades (Al-Mawazin / Qanatir) -->
+    <!-- Left Colonnade -->
+    <path
+        android:fillAlpha="0.4"
+        android:fillColor="#0A1124"
+        android:pathData="M380,880 L380,760 L410,760 C410,730 450,730 450,760 L490,760 C490,730 530,730 530,760 L570,760 C570,730 610,730 610,760 L640,760 L640,880 Z" />
+    <!-- Right Colonnade -->
+    <path
+        android:fillAlpha="0.4"
+        android:fillColor="#0A1124"
+        android:pathData="M1280,880 L1280,760 L1310,760 C1310,730 1350,730 1350,760 L1390,760 C1390,730 1430,730 1430,760 L1470,760 C1470,730 1510,730 1510,760 L1540,760 L1540,880 Z" />
+
+    <!-- ================= THE GOLDEN DOME OF THE ROCK (Qubbat As-Sakhrah) ================= -->
+    <!-- Warm Golden Ambient Aura Behind the Dome -->
+    <path
+        android:fillAlpha="0.16"
+        android:fillColor="#E5BD54"
+        android:pathData="M780,800 C780,640 1140,640 1140,800 L1180,950 L740,950 Z" />
+
+    <!-- Octagonal Stone Base (Lower Level) -->
+    <path
+        android:fillColor="#0A1326"
+        android:pathData="M810,830 L1110,830 L1110,950 L810,950 Z" />
+
+    <!-- Turquoise Persian Tile Frieze / Ceramic Border Band -->
+    <path
+        android:fillAlpha="0.5"
+        android:fillColor="#1B6D85"
+        android:pathData="M810,830 L1110,830 L1110,852 L810,852 Z" />
+    <path
+        android:fillAlpha="0.75"
+        android:fillColor="#D8B550"
+        android:pathData="M810,850 L1110,850 L1110,854 L810,854 Z" />
+
+    <!-- Base Arched Windows (Warm Gold Glow) -->
+    <path
+        android:fillAlpha="0.4"
+        android:fillColor="#E8C766"
+        android:pathData="M835,870 C835,858 855,858 855,870 L855,920 L835,920 Z
+                         M880,870 C880,858 900,858 900,870 L900,920 L880,920 Z
+                         M925,870 C925,858 945,858 945,870 L945,920 L925,920 Z
+                         M975,870 C975,858 995,858 995,870 L995,920 L975,920 Z
+                         M1020,870 C1020,858 1040,858 1040,870 L1040,920 L1020,920 Z
+                         M1065,870 C1065,858 1085,858 1085,870 L1085,920 L1065,920 Z" />
+
+    <!-- Drum Base directly supporting the Dome -->
+    <path
+        android:fillColor="#0D1830"
+        android:pathData="M850,795 L1070,795 L1070,830 L850,830 Z" />
+
+    <!-- Drum Windows -->
+    <path
+        android:fillAlpha="0.35"
+        android:fillColor="#DFC174"
+        android:pathData="M870,808 C870,800 882,800 882,808 L882,826 L870,826 Z
+                         M900,808 C900,800 912,800 912,808 L912,826 L900,826 Z
+                         M930,808 C930,800 942,800 942,808 L942,826 L930,826 Z
+                         M960,808 C960,800 972,800 972,808 L972,826 L960,826 Z
+                         M990,808 C990,800 1002,800 1002,808 L1002,826 L990,826 Z
+                         M1020,808 C1020,800 1032,800 1032,808 L1032,826 L1020,826 Z
+                         M1050,808 C1050,800 1062,800 1062,808 L1062,826 L1050,826 Z" />
+
+    <!-- The Gilded Golden Dome (Qubbah) -->
+    <path
+        android:fillColor="#D8A938"
+        android:pathData="M848,795 C848,720 900,650 960,630 C1020,650 1072,720 1072,795 Z" />
+
+    <!-- Dome 3D Highlight & Sheen -->
+    <path
+        android:fillAlpha="0.35"
+        android:fillColor="#F6E294"
+        android:pathData="M890,795 C890,735 930,665 960,634 C990,665 1030,735 1030,795 Z" />
+
+    <!-- Golden Spire & Crescent Finial -->
+    <path
+        android:fillColor="#E5C158"
+        android:pathData="M956,630 L964,630 L962,560 L958,560 Z
+                         M953,600 L967,600 L965,606 L955,606 Z
+                         M955,580 L965,580 L964,585 L956,585 Z
+                         M957,560 L963,560 L961,545 L959,545 Z" />
+
+    <!-- Crescent Moon at Top of Spire -->
+    <path
+        android:fillColor="#F6E7A0"
+        android:pathData="M965,530 C971,532 973,538 971,544 C969,549 963,551 958,549 C963,549 967,546 968,542 C969,538 967,533 965,530 Z" />
+
+    <!-- Ancient Courtyard Stone Horizon Platform -->
+    <path
+        android:fillColor="#060A14"
+        android:pathData="M0,950 L1920,950 L1920,1080 L0,1080 Z" />
+
+    <!-- Courtyard Stone Tiles Texture Lines -->
+    <path
+        android:strokeAlpha="0.12"
+        android:strokeColor="#DFC15D"
+        android:strokeWidth="1.5"
+        android:pathData="M0,970 L1920,970
+                         M0,1010 L1920,1010
+                         M400,970 L350,1080
+                         M800,970 L750,1080
+                         M1200,970 L1250,1080
+                         M1600,970 L1650,1080" />
+
+    <!-- ================= TEXT READABILITY OVERLAY VIGNETTE ================= -->
+    <path
+        android:fillAlpha="0.55"
+        android:fillColor="#03060D"
+        android:pathData="M0,0h1920v740h-1920z" />
+</vector>

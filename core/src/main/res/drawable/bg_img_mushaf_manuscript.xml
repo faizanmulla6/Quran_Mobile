@@ -1,0 +1,118 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="960dp"
+    android:height="540dp"
+    android:viewportWidth="1920"
+    android:viewportHeight="1080">
+
+    <!-- Warm Antique Mushaf Cream Base Background -->
+    <path
+        android:fillColor="#F6F1E5"
+        android:pathData="M0,0h1920v1080h-1920z" />
+
+    <!-- Subtle Parchment Texture / Depth Tone -->
+    <path
+        android:fillAlpha="0.4"
+        android:fillColor="#EDE3CE"
+        android:pathData="M0,0 C600,80 1320,80 1920,0 L1920,1080 C1320,1000 600,1000 0,1080 Z" />
+
+    <!-- Outer Gilded Gold Border Frame -->
+    <path
+        android:strokeColor="#C5A046"
+        android:strokeWidth="4"
+        android:pathData="M40,40 L1880,40 L1880,1040 L40,1040 Z" />
+
+    <!-- Secondary Fine Gold Inset Line -->
+    <path
+        android:strokeColor="#DFC174"
+        android:strokeWidth="1.5"
+        android:pathData="M48,48 L1872,48 L1872,1032 L48,1032 Z" />
+
+    <!-- Rich Islamic Teal / Lapis Lazuli Ribbon Frame -->
+    <path
+        android:fillAlpha="0.12"
+        android:fillColor="#1B4D44"
+        android:pathData="M56,56 L1864,56 L1864,1024 L56,1024 Z" />
+
+    <!-- Inner Gilded Manuscript Border (Jadwal) -->
+    <path
+        android:strokeColor="#C5A046"
+        android:strokeWidth="3"
+        android:pathData="M64,64 L1856,64 L1856,1016 L64,1016 Z" />
+    <path
+        android:strokeColor="#DFC174"
+        android:strokeWidth="1"
+        android:pathData="M70,70 L1850,70 L1850,1010 L70,1010 Z" />
+
+    <!-- ================= CORNER 1: TOP-LEFT ARABESQUE ROSETTE ================= -->
+    <path
+        android:fillColor="#C5A046"
+        android:pathData="M40,40 L120,40 C110,65 95,85 75,95 C65,110 40,120 40,120 Z" />
+    <path
+        android:fillColor="#1A4A3E"
+        android:pathData="M48,48 L96,48 C88,68 76,80 62,88 C54,98 48,96 48,96 Z" />
+    <path
+        android:fillColor="#DFC174"
+        android:pathData="M54,54 m-6,0 a6,6 0 1,0 12,0 a6,6 0 1,0 -12,0" />
+
+    <!-- ================= CORNER 2: TOP-RIGHT ARABESQUE ROSETTE ================= -->
+    <path
+        android:fillColor="#C5A046"
+        android:pathData="M1880,40 L1800,40 C1810,65 1825,85 1845,95 C1855,110 1880,120 1880,120 Z" />
+    <path
+        android:fillColor="#1A4A3E"
+        android:pathData="M1872,48 L1824,48 C1832,68 1844,80 1858,88 C1866,98 1872,96 1872,96 Z" />
+    <path
+        android:fillColor="#DFC174"
+        android:pathData="M1866,54 m-6,0 a6,6 0 1,0 12,0 a6,6 0 1,0 -12,0" />
+
+    <!-- ================= CORNER 3: BOTTOM-LEFT ARABESQUE ROSETTE ================= -->
+    <path
+        android:fillColor="#C5A046"
+        android:pathData="M40,1040 L120,1040 C110,1015 95,995 75,985 C65,970 40,960 40,960 Z" />
+    <path
+        android:fillColor="#1A4A3E"
+        android:pathData="M48,1032 L96,1032 C88,1012 76,1000 62,992 C54,982 48,984 48,984 Z" />
+    <path
+        android:fillColor="#DFC174"
+        android:pathData="M54,1026 m-6,0 a6,6 0 1,0 12,0 a6,6 0 1,0 -12,0" />
+
+    <!-- ================= CORNER 4: BOTTOM-RIGHT ARABESQUE ROSETTE ================= -->
+    <path
+        android:fillColor="#C5A046"
+        android:pathData="M1880,1040 L1800,1040 C1810,1015 1825,995 1845,985 C1855,970 1880,960 1880,960 Z" />
+    <path
+        android:fillColor="#1A4A3E"
+        android:pathData="M1872,1032 L1824,1032 C1832,1012 1844,1000 1858,992 C1866,982 1872,984 1872,984 Z" />
+    <path
+        android:fillColor="#DFC174"
+        android:pathData="M1866,1026 m-6,0 a6,6 0 1,0 12,0 a6,6 0 1,0 -12,0" />
+
+    <!-- ================= TOP HEADPIECE (UNWAN / SHAMSEH) MOTIF ================= -->
+    <!-- Centered Decorative Crest at Top Border -->
+    <path
+        android:fillColor="#C5A046"
+        android:pathData="M880,40 L960,18 L1040,40 C1010,55 990,70 960,75 C930,70 910,55 880,40 Z" />
+    <path
+        android:fillColor="#1A4A3E"
+        android:pathData="M900,40 L960,26 L1020,40 C1000,50 985,60 960,64 C935,60 920,50 900,40 Z" />
+    <path
+        android:fillColor="#DFC174"
+        android:pathData="M960,42 m-5,0 a5,5 0 1,0 10,0 a5,5 0 1,0 -10,0" />
+
+    <!-- ================= BOTTOM HEADPIECE MOTIF ================= -->
+    <path
+        android:fillColor="#C5A046"
+        android:pathData="M880,1040 L960,1062 L1040,1040 C1010,1025 990,1010 960,1005 C930,1010 910,1025 880,1040 Z" />
+    <path
+        android:fillColor="#1A4A3E"
+        android:pathData="M900,1040 L960,1054 L1020,1040 C1000,1030 985,1020 960,1016 C935,1020 920,1030 900,1040 Z" />
+    <path
+        android:fillColor="#DFC174"
+        android:pathData="M960,1038 m-5,0 a5,5 0 1,0 10,0 a5,5 0 1,0 -10,0" />
+
+    <!-- Soft Golden Page Center Calibrated for Verse Overlay -->
+    <path
+        android:fillAlpha="0.08"
+        android:fillColor="#C5A046"
+        android:pathData="M120,120 L1800,120 L1800,960 L120,960 Z" />
+</vector>

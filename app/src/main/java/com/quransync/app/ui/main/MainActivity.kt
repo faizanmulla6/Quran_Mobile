@@ -1,0 +1,606 @@
+package com.quransync.app.ui.main
+
+import android.content.Intent
+import android.os.Bundle
+import android.text.Editable
+import android.text.TextWatcher
+import android.view.View
+import android.widget.Toast
+import androidx.appcompat.app.AlertDialog
+import androidx.appcompat.app.AppCompatActivity
+import androidx.lifecycle.lifecycleScope
+import androidx.recyclerview.widget.LinearLayoutManager
+import com.quransync.app.R
+import com.quransync.app.databinding.ActivityMainBinding
+import com.quransync.app.player.PlayerState
+import com.quransync.app.player.QuranPlayerManager
+import com.quransync.app.ui.adapters.BookmarkAdapter
+import com.quransync.app.ui.adapters.DownloadSurahAdapter
+import com.quransync.app.ui.adapters.DownloadSurahItem
+import com.quransync.app.ui.adapters.ReciterAdapter
+import com.quransync.app.ui.adapters.SurahAdapter
+import com.quransync.app.ui.car.CarModeActivity
+import com.quransync.app.ui.player.PlayerActivity
+import com.quransync.core.data.AppSettings
+import com.quransync.core.data.QuranRepository
+import com.quransync.core.model.Bookmark
+import com.quransync.core.model.Moshaf
+import com.quransync.core.model.Reciter
+import com.quransync.core.model.Surah
+import com.quransync.core.ui.QuranBackgroundHelper
+import com.quransync.core.ui.QuranBackgroundTheme
+import com.quransync.core.ui.QuranScriptFont
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+
+class MainActivity : AppCompatActivity() {
+
+    enum class SurahFilter { ALL, MAKKI, MADANI, DOWNLOADED }
+    enum class ReciterFilter { ALL, FAVORITES, DOWNLOADED, CUSTOM }
+
+    private lateinit var b: ActivityMainBinding
+    private lateinit var playerManager: QuranPlayerManager
+    private lateinit var repo: QuranRepository
+    private lateinit var settings: AppSettings
+
+    private lateinit var surahAdapter: SurahAdapter
+    private lateinit var reciterAdapter: ReciterAdapter
+    private lateinit var bookmarkAdapter: BookmarkAdapter
+    private lateinit var downloadAdapter: DownloadSurahAdapter
+
+    private var allSurahs: List<Surah> = emptyList()
+    private var allReciters: List<Reciter> = emptyList()
+    private var downloadedSurahIds: Set<Int> = emptySet()
+    private var surahFilter = SurahFilter.ALL
+    private var reciterFilter = ReciterFilter.ALL
+    private var searchQuery = ""
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        b = ActivityMainBinding.inflate(layoutInflater)
+        setContentView(b.root)
+
+        playerManager = QuranPlayerManager.get(this)
+        repo = playerManager.repo
+        settings = playerManager.settings
+
+        setupRecyclerViews()
+        setupBottomNav()
+        setupSearch()
+        setupFilters()
+        setupMiniPlayer()
+        setupTopBar()
+        setupSettings()
+
+        observePlayerState()
+        loadData()
+    }
+
+    override fun onResume() {
+        super.onResume()
+        updateOfflineButton()
+        loadSavedAndDownloads()
+    }
+
+    private fun setupRecyclerViews() {
+        // Surahs List
+        surahAdapter = SurahAdapter(
+            onClick = { surah ->
+                playerManager.playSurah(surah.number, 1)
+                openPlayerScreen()
+            },
+            onLongClick = { surah ->
+                showSurahQuickDialog(surah)
+            }
+        )
+        b.recyclerSurahs.layoutManager = LinearLayoutManager(this)
+        b.recyclerSurahs.adapter = surahAdapter
+
+        // Reciters List
+        reciterAdapter = ReciterAdapter(
+            activeMoshafId = settings.activeMoshafId,
+            onSelect = { reciter, moshaf ->
+                playerManager.setReciter(reciter, moshaf)
+                b.headerActiveReciter.text = reciter.name
+                Toast.makeText(this, "Active: ${reciter.name}", Toast.LENGTH_SHORT).show()
+                refreshRecitersList()
+            },
+            onToggleFavorite = { reciter, _ ->
+                val favs = settings.favoriteReciters.toMutableSet()
+                if (favs.contains(reciter.id)) {
+                    favs.remove(reciter.id)
+                    Toast.makeText(this, "Removed from Favorites", Toast.LENGTH_SHORT).show()
+                } else {
+                    favs.add(reciter.id)
+                    Toast.makeText(this, "★ Added to Favorites", Toast.LENGTH_SHORT).show()
+                }
+                settings.favoriteReciters = favs
+                refreshRecitersList()
+            }
+        )
+        b.recyclerReciters.layoutManager = LinearLayoutManager(this)
+        b.recyclerReciters.adapter = reciterAdapter
+
+        // Bookmarks List
+        bookmarkAdapter = BookmarkAdapter(
+            surahsMap = emptyMap(),
+            onClick = { bm ->
+                playerManager.playSurah(bm.surah, bm.ayah)
+                openPlayerScreen()
+            },
+            onDelete = { bm ->
+                lifecycleScope.launch {
+                    repo.toggleBookmark(bm.surah, bm.ayah)
+                    loadSavedAndDownloads()
+                }
+            }
+        )
+        b.recyclerBookmarks.layoutManager = LinearLayoutManager(this)
+        b.recyclerBookmarks.adapter = bookmarkAdapter
+
+        // Downloads List
+        downloadAdapter = DownloadSurahAdapter { item ->
+            handleDownloadAction(item)
+        }
+        b.recyclerDownloads.layoutManager = LinearLayoutManager(this)
+        b.recyclerDownloads.adapter = downloadAdapter
+    }
+
+    private fun setupBottomNav() {
+        b.bottomNav.setOnItemSelectedListener { item ->
+            when (item.itemId) {
+                R.id.nav_surahs -> showContainer(b.containerSurahs, "Search Surahs…")
+                R.id.nav_reciters -> showContainer(b.containerReciters, "Search Reciters…")
+                R.id.nav_saved -> {
+                    showContainer(b.containerSaved, null)
+                    loadSavedAndDownloads()
+                }
+                R.id.nav_downloads -> {
+                    showContainer(b.containerDownloads, null)
+                    loadSavedAndDownloads()
+                }
+                R.id.nav_settings -> showContainer(b.containerSettings, null)
+            }
+            true
+        }
+    }
+
+    private fun showContainer(target: View, searchHint: String?) {
+        b.containerSurahs.visibility = View.GONE
+        b.containerReciters.visibility = View.GONE
+        b.containerSaved.visibility = View.GONE
+        b.containerDownloads.visibility = View.GONE
+        b.containerSettings.visibility = View.GONE
+
+        target.visibility = View.VISIBLE
+
+        if (searchHint != null) {
+            b.searchCard.visibility = View.VISIBLE
+            b.searchEditText.hint = searchHint
+        } else {
+            b.searchCard.visibility = View.GONE
+        }
+    }
+
+    private fun setupSearch() {
+        b.searchEditText.addTextChangedListener(object : TextWatcher {
+            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
+            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
+                searchQuery = s?.toString()?.trim() ?: ""
+                b.btnClearSearch.visibility = if (searchQuery.isNotEmpty()) View.VISIBLE else View.GONE
+                applyFilters()
+            }
+            override fun afterTextChanged(s: Editable?) {}
+        })
+
+        b.btnClearSearch.setOnClickListener {
+            b.searchEditText.setText("")
+        }
+    }
+
+    private fun setupFilters() {
+        b.chipFilterAll.setOnClickListener { surahFilter = SurahFilter.ALL; applyFilters() }
+        b.chipFilterMakki.setOnClickListener { surahFilter = SurahFilter.MAKKI; applyFilters() }
+        b.chipFilterMadani.setOnClickListener { surahFilter = SurahFilter.MADANI; applyFilters() }
+        b.chipFilterDownloaded.setOnClickListener { surahFilter = SurahFilter.DOWNLOADED; applyFilters() }
+
+        b.chipReciterAll.setOnClickListener { reciterFilter = ReciterFilter.ALL; applyFilters() }
+        b.chipReciterFav.setOnClickListener { reciterFilter = ReciterFilter.FAVORITES; applyFilters() }
+        b.chipReciterDownloaded.setOnClickListener { reciterFilter = ReciterFilter.DOWNLOADED; applyFilters() }
+        b.chipReciterCustom.setOnClickListener { reciterFilter = ReciterFilter.CUSTOM; applyFilters() }
+
+        b.btnAddCustomReciter.setOnClickListener { showAddCustomReciterDialog() }
+    }
+
+    private fun setupMiniPlayer() {
+        b.miniPlayer.miniPlayerRoot.setOnClickListener {
+            openPlayerScreen()
+        }
+        b.miniPlayer.miniBtnPlayPause.setOnClickListener {
+            playerManager.togglePlay()
+        }
+        b.miniPlayer.miniBtnPrev.setOnClickListener {
+            playerManager.prevAyah()
+        }
+        b.miniPlayer.miniBtnNext.setOnClickListener {
+            playerManager.nextAyah()
+        }
+    }
+
+    private fun setupTopBar() {
+        b.btnCarMode.setOnClickListener {
+            startActivity(Intent(this, CarModeActivity::class.java))
+        }
+
+        b.btnOfflineToggle.setOnClickListener {
+            settings.offlineMode = !settings.offlineMode
+            updateOfflineButton()
+            loadData()
+        }
+
+        findViewById<View>(R.id.btnTabletOpenPlayer)?.setOnClickListener {
+            openPlayerScreen()
+        }
+    }
+
+    private fun updateOfflineButton() {
+        if (settings.offlineMode) {
+            b.btnOfflineToggle.text = getString(R.string.offline_mode_on)
+            b.btnOfflineToggle.setTextColor(getColor(com.quransync.core.R.color.gold_bright))
+        } else {
+            b.btnOfflineToggle.text = "Online"
+            b.btnOfflineToggle.setTextColor(getColor(com.quransync.core.R.color.accent_green))
+        }
+    }
+
+    private fun setupSettings() {
+        b.cardLaunchCarMode.setOnClickListener {
+            startActivity(Intent(this, CarModeActivity::class.java))
+        }
+
+        b.btnSelectScriptFont.text = "Font: ${QuranScriptFont.fromKey(settings.quranScriptFont).displayName}"
+        b.btnSelectScriptFont.setOnClickListener { showScriptFontPicker() }
+
+        val currentBg = QuranBackgroundHelper.getTheme(settings.backgroundTheme)
+        b.btnSelectBackgroundTheme.text = "Artwork: ${currentBg.displayName}"
+        b.btnSelectBackgroundTheme.setOnClickListener { showBackgroundThemePicker() }
+
+        b.textArabicFontSizeLabel.text = "Arabic Font Size: ${settings.arabicFontSize} sp"
+        b.sliderArabicFontSize.value = settings.arabicFontSize.toFloat().coerceIn(28f, 56f)
+        b.sliderArabicFontSize.addOnChangeListener { _, value, fromUser ->
+            if (fromUser) {
+                val size = value.toInt()
+                settings.arabicFontSize = size
+                b.textArabicFontSizeLabel.text = "Arabic Font Size: $size sp"
+            }
+        }
+
+        b.switchShowTranslation.isChecked = settings.showTranslation
+        b.switchShowTranslation.setOnCheckedChangeListener { _, isChecked ->
+            settings.showTranslation = isChecked
+        }
+
+        b.switchWordByWord.isChecked = settings.showWordByWord
+        b.switchWordByWord.setOnCheckedChangeListener { _, isChecked ->
+            settings.showWordByWord = isChecked
+        }
+
+        b.switchAutoScroll.isChecked = settings.autoScroll
+        b.switchAutoScroll.setOnCheckedChangeListener { _, isChecked ->
+            settings.autoScroll = isChecked
+        }
+
+        b.switchAutoPlayNext.isChecked = settings.autoPlayNextSurah
+        b.switchAutoPlayNext.setOnCheckedChangeListener { _, isChecked ->
+            settings.autoPlayNextSurah = isChecked
+        }
+
+        b.btnDownloadFullQuran.setOnClickListener { showFullQuranDownloadDialog() }
+    }
+
+    private fun observePlayerState() {
+        lifecycleScope.launch {
+            playerManager.state.collectLatest { state ->
+                updateMiniPlayerUI(state)
+            }
+        }
+    }
+
+    private fun updateMiniPlayerUI(state: PlayerState) {
+        val surah = state.surah
+        if (surah != null) {
+            b.miniPlayer.miniSurahNumber.text = surah.number.toString()
+            b.miniPlayer.miniSurahTitle.text = surah.nameEnglish
+            b.miniPlayer.miniAyahBadge.text = "Ayah ${state.currentAyah}"
+            b.miniPlayer.miniReciterSubtitle.text = state.reciter?.name ?: "Holy Quran"
+        } else {
+            b.miniPlayer.miniSurahNumber.text = "1"
+            b.miniPlayer.miniSurahTitle.text = "Al-Fatihah"
+            b.miniPlayer.miniAyahBadge.text = "Ayah 1"
+            b.miniPlayer.miniReciterSubtitle.text = state.reciter?.name ?: "Holy Quran"
+        }
+
+        b.miniPlayer.miniBtnPlayPause.setImageResource(
+            if (state.isPlaying) R.drawable.ic_pause else R.drawable.ic_play_arrow
+        )
+        b.miniPlayer.miniProgressBar.progress = state.progressPercent
+
+        if (state.reciter != null) {
+            b.headerActiveReciter.text = state.reciter.name
+        }
+    }
+
+    private fun loadData() {
+        lifecycleScope.launch {
+            try {
+                allSurahs = repo.surahs()
+                downloadedSurahIds = repo.downloadedSurahs(settings.activeMoshafId)
+                applyFilters()
+
+                allReciters = repo.reciters()
+                refreshRecitersList()
+            } catch (e: Exception) {
+                Toast.makeText(this@MainActivity, "Data load note: ${e.message}", Toast.LENGTH_SHORT).show()
+            }
+        }
+    }
+
+    private fun applyFilters() {
+        // Filter Surahs
+        val q = searchQuery.lowercase()
+        var filteredSurahs = allSurahs.filter { s ->
+            if (q.isBlank()) true
+            else s.nameEnglish.lowercase().contains(q) ||
+                    s.nameArabic.contains(q) ||
+                    s.number.toString() == q ||
+                    s.translatedName.lowercase().contains(q)
+        }
+
+        filteredSurahs = when (surahFilter) {
+            SurahFilter.ALL -> filteredSurahs
+            SurahFilter.MAKKI -> filteredSurahs.filter { it.revelationPlace.equals("makkah", ignoreCase = true) }
+            SurahFilter.MADANI -> filteredSurahs.filter { it.revelationPlace.equals("madinah", ignoreCase = true) }
+            SurahFilter.DOWNLOADED -> filteredSurahs.filter { downloadedSurahIds.contains(it.number) }
+        }
+
+        surahAdapter.submit(filteredSurahs, downloadedSurahIds)
+
+        // Filter Reciters
+        refreshRecitersList()
+    }
+
+    private fun refreshRecitersList() {
+        val q = searchQuery.lowercase()
+        val favs = settings.favoriteReciters
+        val downloadedMoshafIds = repo.downloadedMoshafIds()
+
+        val pairs = mutableListOf<Pair<Reciter, Moshaf>>()
+        for (r in allReciters) {
+            for (m in r.moshafs) {
+                pairs.add(r to m)
+            }
+        }
+
+        var filtered = pairs.filter { (r, m) ->
+            if (q.isBlank()) true
+            else r.name.lowercase().contains(q) || m.name.lowercase().contains(q)
+        }
+
+        filtered = when (reciterFilter) {
+            ReciterFilter.ALL -> filtered
+            ReciterFilter.FAVORITES -> filtered.filter { (r, _) -> favs.contains(r.id) }
+            ReciterFilter.DOWNLOADED -> filtered.filter { (_, m) -> downloadedMoshafIds.contains(m.id) }
+            ReciterFilter.CUSTOM -> filtered.filter { (r, _) -> repo.isCustomReciter(r.id) }
+        }
+
+        // Sort: active first, then favorites, then alphabetical
+        val sorted = filtered.sortedWith(compareByDescending<Pair<Reciter, Moshaf>> { (_, m) ->
+            m.id == settings.activeMoshafId
+        }.thenByDescending { (r, _) ->
+            favs.contains(r.id)
+        }.thenBy { (r, _) -> r.name })
+
+        reciterAdapter.submit(sorted, favs, settings.activeMoshafId)
+    }
+
+    private fun loadSavedAndDownloads() {
+        lifecycleScope.launch {
+            val history = repo.lastHistory()
+            if (history != null) {
+                b.cardResumeHero.visibility = View.VISIBLE
+                val s = allSurahs.firstOrNull { it.number == history.surah }
+                b.resumeSurahTitle.text = "${history.surah}. ${s?.nameEnglish ?: "Surah"} • Ayah ${history.ayah}"
+                b.cardResumeHero.setOnClickListener {
+                    playerManager.playSurah(history.surah, history.ayah)
+                    openPlayerScreen()
+                }
+            } else {
+                b.cardResumeHero.visibility = View.GONE
+            }
+
+            // Bookmarks
+            val bms = repo.bookmarks()
+            val map = allSurahs.associateBy { it.number }
+            bookmarkAdapter = BookmarkAdapter(
+                surahsMap = map,
+                onClick = { bm ->
+                    playerManager.playSurah(bm.surah, bm.ayah)
+                    openPlayerScreen()
+                },
+                onDelete = { bm ->
+                    lifecycleScope.launch {
+                        repo.toggleBookmark(bm.surah, bm.ayah)
+                        loadSavedAndDownloads()
+                    }
+                }
+            )
+            b.recyclerBookmarks.adapter = bookmarkAdapter
+            bookmarkAdapter.submit(bms)
+            b.emptyBookmarksText.visibility = if (bms.isEmpty()) View.VISIBLE else View.GONE
+
+            // Downloads
+            val mId = settings.activeMoshafId
+            val downloadedSet = repo.downloadedSurahs(mId)
+            val currentReciter = allReciters.firstOrNull { it.id == settings.activeReciterId }
+            b.downloadReciterName.text = "For ${currentReciter?.name ?: "Active Reciter"}"
+
+            val usedMb = repo.totalStorageUsedBytes() / (1024 * 1024)
+            b.storageUsedText.text = "Storage Used: $usedMb MB"
+
+            val dlItems = allSurahs.map { s ->
+                val isDl = downloadedSet.contains(s.number)
+                val f = repo.localAudioFile(Moshaf(mId, "", "", emptySet()), s.number)
+                val sizeStr = if (isDl && f.exists()) "(${f.length() / (1024 * 1024)} MB)" else null
+                DownloadSurahItem(s, isDl, sizeStr)
+            }
+            downloadAdapter.submit(dlItems)
+        }
+    }
+
+    private fun handleDownloadAction(item: DownloadSurahItem) {
+        val mId = settings.activeMoshafId
+        val moshaf = Moshaf(mId, "", "", emptySet())
+        if (item.isDownloaded) {
+            AlertDialog.Builder(this)
+                .setTitle("Delete Surah Audio?")
+                .setMessage("Remove downloaded audio for ${item.surah.nameEnglish}?")
+                .setPositiveButton("Delete") { _, _ ->
+                    repo.deleteDownload(moshaf, item.surah.number)
+                    loadSavedAndDownloads()
+                    Toast.makeText(this, "Deleted audio", Toast.LENGTH_SHORT).show()
+                }
+                .setNegativeButton("Cancel", null)
+                .show()
+        } else {
+            lifecycleScope.launch {
+                try {
+                    Toast.makeText(this@MainActivity, "Downloading ${item.surah.nameEnglish}…", Toast.LENGTH_SHORT).show()
+                    val targetMoshaf = allReciters.flatMap { it.moshafs }.firstOrNull { it.id == mId }
+                        ?: Moshaf(mId, "Hafs", "https://server8.mp3quran.net/afs/", emptySet())
+                    repo.downloadAudio(targetMoshaf, item.surah.number) { pct -> }
+                    Toast.makeText(this@MainActivity, "Downloaded ${item.surah.nameEnglish}!", Toast.LENGTH_SHORT).show()
+                    loadSavedAndDownloads()
+                } catch (e: Exception) {
+                    Toast.makeText(this@MainActivity, "Download failed: ${e.message}", Toast.LENGTH_SHORT).show()
+                }
+            }
+        }
+    }
+
+    private fun openPlayerScreen() {
+        startActivity(Intent(this, PlayerActivity::class.java))
+    }
+
+    private fun showSurahQuickDialog(surah: Surah) {
+        AlertDialog.Builder(this)
+            .setTitle("${surah.number}. ${surah.nameEnglish} (${surah.nameArabic})")
+            .setMessage("Meaning: ${surah.translatedName}\nVerses: ${surah.ayahCount}\nRevelation: ${surah.revelationPlace}")
+            .setPositiveButton("Recite") { _, _ ->
+                playerManager.playSurah(surah.number, 1)
+                openPlayerScreen()
+            }
+            .setNegativeButton("Close", null)
+            .show()
+    }
+
+    private fun showScriptFontPicker() {
+        val fonts = QuranScriptFont.values()
+        val names = fonts.map { it.displayName }.toTypedArray()
+        val currentIdx = fonts.indexOfFirst { it.key.equals(settings.quranScriptFont, ignoreCase = true) }.coerceAtLeast(0)
+
+        AlertDialog.Builder(this)
+            .setTitle("Choose Quran Script Font")
+            .setSingleChoiceItems(names, currentIdx) { dialog, which ->
+                val chosen = fonts[which]
+                settings.quranScriptFont = chosen.key
+                b.btnSelectScriptFont.text = "Font: ${chosen.displayName}"
+                dialog.dismiss()
+                Toast.makeText(this, "Selected ${chosen.displayName}", Toast.LENGTH_SHORT).show()
+            }
+            .setNegativeButton("Cancel", null)
+            .show()
+    }
+
+    private fun showBackgroundThemePicker() {
+        val themes = QuranBackgroundHelper.allThemes
+        val names = themes.map { "${it.displayName}\n${it.subtitle}" }.toTypedArray()
+        val current = QuranBackgroundHelper.getTheme(settings.backgroundTheme)
+        val currentIdx = themes.indexOf(current).coerceAtLeast(0)
+
+        AlertDialog.Builder(this)
+            .setTitle(getString(R.string.choose_background))
+            .setSingleChoiceItems(names, currentIdx) { dialog, which ->
+                val chosen = themes[which]
+                settings.backgroundTheme = chosen.key
+                b.btnSelectBackgroundTheme.text = "Artwork: ${chosen.displayName}"
+                dialog.dismiss()
+                Toast.makeText(this, "Active: ${chosen.displayName}", Toast.LENGTH_SHORT).show()
+            }
+            .setNegativeButton("Cancel", null)
+            .show()
+    }
+
+    private fun showAddCustomReciterDialog() {
+        val inputName = android.widget.EditText(this).apply { hint = "Reciter Name (e.g. Local Voice)" }
+        val inputMoshaf = android.widget.EditText(this).apply { hint = "Riwayah / Style (e.g. Warsh, Hafs)" }
+        val inputPath = android.widget.EditText(this).apply { hint = "Local Folder Path (optional)" }
+
+        val container = android.widget.LinearLayout(this).apply {
+            orientation = android.widget.LinearLayout.VERTICAL
+            setPadding(50, 40, 50, 20)
+            addView(inputName)
+            addView(inputMoshaf)
+            addView(inputPath)
+        }
+
+        AlertDialog.Builder(this)
+            .setTitle("Add Custom Reciter")
+            .setMessage("Add your own local Quran recordings or custom voice")
+            .setView(container)
+            .setPositiveButton("Add") { _, _ ->
+                val name = inputName.text.toString().trim()
+                val moshaf = inputMoshaf.text.toString().trim()
+                val path = inputPath.text.toString().trim()
+                if (name.isNotBlank()) {
+                    repo.addCustomReciter(name, moshaf, path.ifBlank { null })
+                    Toast.makeText(this, "Added custom reciter: $name", Toast.LENGTH_SHORT).show()
+                    loadData()
+                }
+            }
+            .setNegativeButton("Cancel", null)
+            .show()
+    }
+
+    private fun showFullQuranDownloadDialog() {
+        val mId = settings.activeMoshafId
+        val moshaf = allReciters.flatMap { it.moshafs }.firstOrNull { it.id == mId }
+            ?: Moshaf(mId, "Hafs", "https://server8.mp3quran.net/afs/", (1..114).toSet())
+
+        AlertDialog.Builder(this)
+            .setTitle("Download Full Quran?")
+            .setMessage("Download all 114 surahs and timings for offline playback?\n\nReciter: ${b.headerActiveReciter.text}")
+            .setPositiveButton("Start Download") { _, _ ->
+                Toast.makeText(this, "Starting full Quran download in background…", Toast.LENGTH_LONG).show()
+                lifecycleScope.launch(Dispatchers.IO) {
+                    try {
+                        repo.downloadFullQuran(
+                            moshaf = moshaf,
+                            onProgress = { cur, tot, _, overall -> }
+                        )
+                        withContext(Dispatchers.Main) {
+                            Toast.makeText(this@MainActivity, "Full Quran Download complete!", Toast.LENGTH_LONG).show()
+                            loadSavedAndDownloads()
+                        }
+                    } catch (e: Exception) {
+                        withContext(Dispatchers.Main) {
+                            Toast.makeText(this@MainActivity, "Download error: ${e.message}", Toast.LENGTH_SHORT).show()
+                        }
+                    }
+                }
+            }
+            .setNegativeButton("Cancel", null)
+            .show()
+    }
+}

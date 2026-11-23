@@ -1,0 +1,93 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="960dp"
+    android:height="540dp"
+    android:viewportWidth="1920"
+    android:viewportHeight="1080">
+
+    <!-- Cosmic Midnight Sky Base -->
+    <path
+        android:fillColor="#04060E"
+        android:pathData="M0,0h1920v1080h-1920z" />
+
+    <!-- Deep Indigo Nebula Cloud Glow -->
+    <path
+        android:fillAlpha="0.3"
+        android:fillColor="#111B34"
+        android:pathData="M0,400 C600,320 1200,320 1920,400 L1920,1080 L0,1080 Z" />
+
+    <path
+        android:fillAlpha="0.25"
+        android:fillColor="#1B1634"
+        android:pathData="M0,600 C700,560 1100,560 1920,600 L1920,1080 L0,1080 Z" />
+
+    <!-- Rich Constellations and Clusters in Sky -->
+    <path
+        android:fillAlpha="0.8"
+        android:fillColor="#F0F4FF"
+        android:pathData="M140,80 l2,4 l4,2 l-4,2 l-2,4 l-2,-4 l-4,-2 l4,-2 z
+                         M280,160 l1.5,3 l3,1.5 l-3,1.5 l-1.5,3 l-1.5,-3 l-3,-1.5 l3,-1.5 z
+                         M420,90 l2,4 l4,2 l-4,2 l-2,4 l-2,-4 l-4,-2 l4,-2 z
+                         M620,140 l1.5,3 l3,1.5 l-3,1.5 l-1.5,3 l-1.5,-3 l-3,-1.5 l3,-1.5 z
+                         M820,70 l2,4 l4,2 l-4,2 l-2,4 l-2,-4 l-4,-2 l4,-2 z
+                         M1020,120 l1.5,3 l3,1.5 l-3,1.5 l-1.5,3 l-1.5,-3 l-3,-1.5 l3,-1.5 z
+                         M1220,65 l2,4 l4,2 l-4,2 l-2,4 l-2,-4 l-4,-2 l4,-2 z
+                         M1420,110 l1.5,3 l3,1.5 l-3,1.5 l-1.5,3 l-1.5,-3 l-3,-1.5 l3,-1.5 z
+                         M1580,75 l2,4 l4,2 l-4,2 l-2,4 l-2,-4 l-4,-2 l4,-2 z
+                         M1780,125 l1.5,3 l3,1.5 l-3,1.5 l-1.5,3 l-1.5,-3 l-3,-1.5 l3,-1.5 z
+                         M360,220 l1.5,2 l2,1.5 l-2,1.5 l-1.5,2 l-1.5,-2 l-2,-1.5 l2,-1.5 z
+                         M720,240 l1.5,2 l2,1.5 l-2,1.5 l-1.5,2 l-1.5,-2 l-2,-1.5 l2,-1.5 z
+                         M1120,210 l1.5,2 l2,1.5 l-2,1.5 l-1.5,2 l-1.5,-2 l-2,-1.5 l2,-1.5 z
+                         M1500,230 l1.5,2 l2,1.5 l-2,1.5 l-1.5,2 l-1.5,-2 l-2,-1.5 l2,-1.5 z
+                         M1700,260 l2,3 l3,2 l-3,2 l-2,3 l-2,-3 l-3,-2 l3,-2 z" />
+
+    <!-- Constellation Lines (Connecting stars lightly) -->
+    <path
+        android:strokeAlpha="0.25"
+        android:strokeColor="#98B2E6"
+        android:strokeWidth="1"
+        android:pathData="M140,80 L280,160 L420,90
+                         M820,70 L1020,120 L1120,210
+                         M1420,110 L1580,75 L1700,260" />
+
+    <!-- Golden Crescent Moon with Soft Heavenly Aura -->
+    <path
+        android:fillAlpha="0.08"
+        android:fillColor="#EED98B"
+        android:pathData="M1640,140 m-60,0 a60,60 0 1,0 120,0 a60,60 0 1,0 -120,0" />
+    <path
+        android:fillAlpha="0.18"
+        android:fillColor="#EED98B"
+        android:pathData="M1640,140 m-40,0 a40,40 0 1,0 80,0 a40,40 0 1,0 -80,0" />
+    <path
+        android:fillColor="#F7E6A2"
+        android:pathData="M1654,115 C1672,122 1680,142 1672,160 C1666,175 1648,182 1632,175 C1646,175 1660,166 1664,152 C1668,138 1662,123 1654,115 Z" />
+
+    <!-- Distant Desert Sand Dunes Horizon (Serene Contemplative Curves) -->
+    <path
+        android:fillAlpha="0.35"
+        android:fillColor="#090E1F"
+        android:pathData="M0,910 C350,870 700,940 1050,890 C1400,840 1700,920 1920,880 L1920,1080 L0,1080 Z" />
+
+    <path
+        android:fillAlpha="0.65"
+        android:fillColor="#060914"
+        android:pathData="M0,960 C400,920 800,970 1200,930 C1600,890 1800,950 1920,940 L1920,1080 L0,1080 Z" />
+
+    <!-- Subtle Golden Sand Edge Light -->
+    <path
+        android:strokeAlpha="0.18"
+        android:strokeColor="#E5C158"
+        android:strokeWidth="1.5"
+        android:pathData="M0,960 C400,920 800,970 1200,930 C1600,890 1800,950 1920,940" />
+
+    <!-- Foreground Solid Night Base -->
+    <path
+        android:fillColor="#04060C"
+        android:pathData="M0,1010 L1920,1010 L1920,1080 L0,1080 Z" />
+
+    <!-- ================= TEXT READABILITY OVERLAY VIGNETTE ================= -->
+    <path
+        android:fillAlpha="0.55"
+        android:fillColor="#030409"
+        android:pathData="M0,0h1920v780h-1920z" />
+</vector>
