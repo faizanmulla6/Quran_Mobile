@@ -1,6 +1,7 @@
 package com.quransync.app.ui.adapters
 
 import android.graphics.Typeface
+import android.graphics.drawable.GradientDrawable
 import android.util.TypedValue
 import android.view.LayoutInflater
 import android.view.View
@@ -26,6 +27,12 @@ class AyahAdapter(
     var showTranslation = true
     var showWordByWord = false
     var arabicTypeface: Typeface = Typeface.DEFAULT
+
+    var themeCardColor: Int = 0xCC08281E.toInt()
+    var themeCardElevatedColor: Int = 0xEE0F3E30.toInt()
+    var themeAccentColor: Int = 0xFFFFD700.toInt()
+    var themeTextPrimary: Int = 0xFFF5F1E3.toInt()
+    var themeTextSecondary: Int = 0xFFB8C7BE.toInt()
 
     fun submit(
         list: List<Ayah>,
@@ -76,13 +83,23 @@ class AyahAdapter(
             val isCurrent = ayah.number == currentAyahNumber
             val isBookmarked = bookmarkedAyahs.contains(ayah.number)
 
-            b.ayahContainer.setBackgroundResource(
-                if (isCurrent) com.quransync.core.R.drawable.bg_ayah_current
-                else com.quransync.core.R.drawable.bg_ayah
-            )
+            val density = b.root.resources.displayMetrics.density
+            val bgDrawable = GradientDrawable().apply {
+                cornerRadius = 12f * density
+                if (isCurrent) {
+                    setColor(themeCardElevatedColor)
+                    setStroke((2f * density).toInt(), themeAccentColor)
+                } else {
+                    setColor(themeCardColor)
+                    setStroke((1f * density).toInt(), (themeTextSecondary and 0x00FFFFFF) or 0x26000000)
+                }
+            }
+            b.ayahContainer.background = bgDrawable
 
             b.ayahNumberBadge.text = ayah.number.toString()
+            b.ayahNumberBadge.setTextColor(themeAccentColor)
             b.ayahNumberText.text = "Ayah ${ayah.number}"
+            b.ayahNumberText.setTextColor(themeTextSecondary)
             b.iconBookmarked.visibility = if (isBookmarked) View.VISIBLE else View.GONE
 
             // Arabic text styling with Arabic-Indic Ayah digits
@@ -94,17 +111,13 @@ class AyahAdapter(
             }
             b.textArabic.typeface = arabicTypeface
             b.textArabic.setTextSize(TypedValue.COMPLEX_UNIT_SP, arabicFontSizeSp.toFloat())
-            b.textArabic.setTextColor(
-                b.root.context.getColor(
-                    if (isCurrent) com.quransync.core.R.color.gold_bright
-                    else com.quransync.core.R.color.text_primary
-                )
-            )
+            b.textArabic.setTextColor(if (isCurrent) themeAccentColor else themeTextPrimary)
 
             // English Translation
             if (showTranslation && ayah.translation.isNotBlank()) {
                 b.textTranslation.visibility = View.VISIBLE
                 b.textTranslation.text = ayah.translation
+                b.textTranslation.setTextColor(themeTextSecondary)
                 b.textTranslation.setTextSize(TypedValue.COMPLEX_UNIT_SP, translationFontSizeSp.toFloat())
             } else {
                 b.textTranslation.visibility = View.GONE

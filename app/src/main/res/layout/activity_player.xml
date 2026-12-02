@@ -108,6 +108,16 @@
             android:src="@drawable/ic_bookmark_border"
             app:tint="@color/gold" />
 
+        <!-- Car Stereo Mode Quick Button -->
+        <ImageButton
+            android:id="@+id/btnCarModePlayer"
+            android:layout_width="40dp"
+            android:layout_height="40dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="@string/car_mode"
+            android:src="@drawable/ic_car_mode"
+            app:tint="@color/gold" />
+
         <!-- Battery Saver (Audio-Only) Toggle -->
         <ImageButton
             android:id="@+id/btnBatterySaver"

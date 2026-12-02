@@ -529,6 +529,16 @@
                         android:text="Show Translation"
                         android:textColor="@color/text_primary" />
 
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btnSelectTranslation"
+                        style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="Translation: English (Saheeh)"
+                        android:textAlignment="viewStart"
+                        android:textColor="@color/text_primary"
+                        app:strokeColor="@color/card_stroke" />
+
                     <com.google.android.material.switchmaterial.SwitchMaterial
                         android:id="@+id/switchWordByWord"
                         android:layout_width="match_parent"

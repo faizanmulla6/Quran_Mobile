@@ -76,15 +76,27 @@ class QuranRepository(context: Context) {
     // ----------------------------------------------------------------- Ayahs
 
     suspend fun ayahs(surah: Int): List<Ayah> = withContext(Dispatchers.IO) {
-        val cached = db.quranDao().ayahs(surah)
-        if (cached.isNotEmpty()) return@withContext cached.map { it.toModel() }
+        val transId = settings.translationId
+        val transCacheFile = File(qfCacheDir, "ayahs_t${transId}_$surah.json")
+        if (transCacheFile.exists()) {
+            try {
+                val list = gson.fromJson(transCacheFile.readText(), Array<Ayah>::class.java).toList()
+                if (list.isNotEmpty()) return@withContext list
+            } catch (_: Exception) {}
+        }
+
+        // Only use Room cache when default English translation ("20") is active
+        if (transId == "20") {
+            val cached = db.quranDao().ayahs(surah)
+            if (cached.isNotEmpty()) return@withContext cached.map { it.toModel() }
+        }
 
         requireOnline()
         val out = mutableListOf<AyahEntity>()
         val wordsMap = mutableMapOf<Int, MutableList<AyahWord>>()
         var page = 1
         while (true) {
-            val r = ApiFactory.quran.verses(surah, page = page)
+            val r = ApiFactory.quran.verses(surah, translations = transId, page = page)
             for (v in r.verses) {
                 out += AyahEntity(
                     surah = surah,
@@ -106,11 +118,17 @@ class QuranRepository(context: Context) {
             }
             page = r.pagination?.nextPage ?: break
         }
-        db.quranDao().insertAyahs(out)
+        if (transId == "20") {
+            db.quranDao().insertAyahs(out)
+        }
+        val models = out.map { it.toModel() }
+        try {
+            transCacheFile.writeText(gson.toJson(models))
+        } catch (_: Exception) {}
         if (wordsMap.isNotEmpty()) {
             saveWordsCache(surah, wordsMap)
         }
-        out.map { it.toModel() }
+        models
     }
 
     // -------------------------------------------------- Quran Foundation Features
@@ -791,10 +809,11 @@ class QuranRepository(context: Context) {
                 }
             }
             if (!tmp.renameTo(out)) throw IOException("Could not save file")
-            // Make sure the text is available offline too.
+            // Make sure the text and sync timestamps are available offline too.
             try {
                 surahs()
                 ayahs(surah)
+                apiTimings(surah, m)
             } catch (_: Exception) {
             }
             out
@@ -824,12 +843,41 @@ class QuranRepository(context: Context) {
                 }
 
             if (settings.offlineMode || !settings.apiMp3QuranEnabled) return@withContext readCache()
+            readCache()?.let { if (it.isNotEmpty()) return@withContext it }
+
             try {
+                // 1. Check Way2Quran timingsUrl if this is a Way2Quran recording
+                val way2Pair = extractWay2QuranSlugs(moshaf.server)
+                if (way2Pair != null) {
+                    val w2Audio = ApiFactory.way2Quran.audio(way2Pair.first, way2Pair.second, surah).data
+                    val tUrl = w2Audio?.timingsUrl
+                    if (!tUrl.isNullOrBlank()) {
+                        val req = Request.Builder().url(tUrl).build()
+                        val bodyStr = ApiFactory.http.newCall(req).execute().use { r ->
+                            if (r.isSuccessful) r.body?.string() else null
+                        }
+                        if (!bodyStr.isNullOrBlank()) {
+                            val rows = gson.fromJson(bodyStr, Array<com.quransync.core.api.AyatTimingDto>::class.java).toList()
+                            val w2Timings = rows
+                                .filter { it.ayah >= 1 && it.startTime != null && it.endTime != null }
+                                .map { AyahTiming(it.ayah, it.startTime ?: 0L, it.endTime ?: 0L) }
+                                .sortedBy { it.startMs }
+                            if (w2Timings.isNotEmpty()) {
+                                val res = listOf(w2Timings.first().copy(startMs = 0L)) + w2Timings.drop(1)
+                                cacheFile.parentFile?.mkdirs()
+                                cacheFile.writeText(gson.toJson(res))
+                                return@withContext res
+                            }
+                        }
+                    }
+                }
+
+                // 2. MP3Quran ayat_timing (match by folderUrl OR moshaf.id)
                 val reads = timingReadsCache
                     ?: ApiFactory.mp3Quran.timingReads().also { timingReadsCache = it }
                 val key = normalizeUrl(moshaf.server)
-                if (key.isBlank()) return@withContext null
-                val read = reads.firstOrNull { normalizeUrl(it.folderUrl) == key }
+                val read = reads.firstOrNull { key.isNotBlank() && normalizeUrl(it.folderUrl) == key }
+                    ?: reads.firstOrNull { it.id == moshaf.id }
                     ?: return@withContext null
                 val rows = ApiFactory.mp3Quran.ayatTiming(surah, read.id)
                 val timings = rows

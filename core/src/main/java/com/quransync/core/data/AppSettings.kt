@@ -46,10 +46,15 @@ class AppSettings(context: Context) {
         get() = sp.getInt("arabic_font_size", 44)
         set(v) = sp.edit().putInt("arabic_font_size", v).apply()
 
-    /** Whether to show English translation below Arabic verses */
+    /** Whether to show English/Urdu translation below Arabic verses */
     var showTranslation: Boolean
         get() = sp.getBoolean("show_translation", true)
         set(v) = sp.edit().putBoolean("show_translation", v).apply()
+
+    /** Translation resource ID on Quran.com v4: "20" (Saheeh Intl), "54" (Maulana Muhammad Junagarhi - Salafi Urdu), "203" (Al-Hilali & Khan) */
+    var translationId: String
+        get() = sp.getString("translation_id", "20") ?: "20"
+        set(v) = sp.edit().putString("translation_id", v).apply()
 
     /** Whether to show English translation on fullscreen ayah overlay (default false for pure Arabic Mushaf) */
     var showTranslationInFullscreen: Boolean

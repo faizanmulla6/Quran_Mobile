@@ -650,8 +650,18 @@
                         android:layout_height="wrap_content"
                         android:layout_marginTop="8dp"
                         android:checked="true"
-                        android:text="Show English Translation"
+                        android:text="Show Translation"
                         android:textColor="@color/text_primary" />
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btnSelectTranslation"
+                        style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="Translation: English (Saheeh International)"
+                        android:textAlignment="viewStart"
+                        android:textColor="@color/text_primary"
+                        app:strokeColor="@color/card_stroke" />
 
                     <!-- Word-by-Word Switch -->
                     <com.google.android.material.switchmaterial.SwitchMaterial

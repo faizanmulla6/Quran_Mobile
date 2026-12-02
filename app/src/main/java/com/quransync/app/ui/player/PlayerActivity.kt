@@ -1,5 +1,6 @@
 package com.quransync.app.ui.player
 
+import android.content.Intent
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
@@ -21,6 +22,7 @@ import com.quransync.app.databinding.ActivityPlayerBinding
 import com.quransync.app.player.PlayerState
 import com.quransync.app.player.QuranPlayerManager
 import com.quransync.app.ui.adapters.AyahAdapter
+import com.quransync.app.ui.car.CarModeActivity
 import com.quransync.core.data.AppSettings
 import com.quransync.core.data.QuranRepository
 import com.quransync.core.model.AyahWord
@@ -159,6 +161,10 @@ class PlayerActivity : AppCompatActivity() {
             if (currentSurah != null && playerManager.state.value.ayahs.isEmpty()) {
                 playerManager.playSurah(currentSurah, playerManager.state.value.currentAyah)
             }
+        }
+
+        b.btnCarModePlayer.setOnClickListener {
+            startActivity(Intent(this, CarModeActivity::class.java))
         }
 
         b.btnSurahInfo.setOnClickListener {
@@ -305,6 +311,17 @@ class PlayerActivity : AppCompatActivity() {
         b.playerSurahTitle.setTextColor(c.accent)
         window.statusBarColor = c.surface
         window.navigationBarColor = c.surface
+
+        val bgTheme = QuranBackgroundHelper.getTheme(settings.backgroundTheme)
+        if (bgTheme.drawableRes == null) {
+            b.playerRootLayout.setBackgroundColor(c.bg)
+        }
+        adapter.themeCardColor = (c.card and 0x00FFFFFF) or 0xD9000000.toInt()
+        adapter.themeCardElevatedColor = (c.cardElevated and 0x00FFFFFF) or 0xEB000000.toInt()
+        adapter.themeAccentColor = c.accent
+        adapter.themeTextPrimary = if (bgTheme.drawableRes != null && bgTheme.isLight) bgTheme.textColorPrimary else c.textPrimary
+        adapter.themeTextSecondary = if (bgTheme.drawableRes != null && bgTheme.isLight) bgTheme.textColorSecondary else c.textSecondary
+        adapter.notifyDataSetChanged()
     }
 
     private fun applyBatterySaverMode() {

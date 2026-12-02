@@ -303,6 +303,9 @@ class MainActivity : AppCompatActivity() {
             settings.showTranslation = isChecked
         }
 
+        b.btnSelectTranslation.text = "Translation: ${translationLabel(settings.translationId)}"
+        b.btnSelectTranslation.setOnClickListener { showTranslationPicker() }
+
         b.switchWordByWord.isChecked = settings.showWordByWord
         b.switchWordByWord.setOnCheckedChangeListener { _, isChecked ->
             settings.showWordByWord = isChecked
@@ -533,6 +536,34 @@ class MainActivity : AppCompatActivity() {
                 openPlayerScreen()
             }
             .setNegativeButton("Close", null)
+            .show()
+    }
+
+    private fun translationLabel(id: String): String = when (id) {
+        "54" -> "Urdu (Maulana Junagarhi - Salafi)"
+        "203" -> "English (Al-Hilali & Khan - Salafi)"
+        else -> "English (Saheeh International)"
+    }
+
+    private fun showTranslationPicker() {
+        val ids = arrayOf("20", "54", "203")
+        val names = arrayOf(
+            "English — Saheeh International",
+            "Urdu — Maulana Muhammad Junagarhi (Salafi)",
+            "English — Al-Hilali & Muhsin Khan (Salafi)"
+        )
+        val currentIdx = ids.indexOf(settings.translationId).coerceAtLeast(0)
+
+        AlertDialog.Builder(this)
+            .setTitle("Choose Quran Translation")
+            .setSingleChoiceItems(names, currentIdx) { dialog, which ->
+                val chosenId = ids[which]
+                settings.translationId = chosenId
+                b.btnSelectTranslation.text = "Translation: ${translationLabel(chosenId)}"
+                dialog.dismiss()
+                Toast.makeText(this, "Selected: ${names[which]}", Toast.LENGTH_SHORT).show()
+            }
+            .setNegativeButton("Cancel", null)
             .show()
     }
 

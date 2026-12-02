@@ -54,6 +54,7 @@ class QuranPlayerManager private constructor(context: Context) {
 
     private var exoPlayer: ExoPlayer? = null
     private var syncEngine: AyahSyncEngine? = null
+    private var rawApiTimings: List<AyahTiming>? = null
     private var loadJob: Job? = null
 
     private val _state = MutableStateFlow(PlayerState())
@@ -225,6 +226,8 @@ class QuranPlayerManager private constructor(context: Context) {
 
                 val ayahs = if (settings.batterySaverAudioOnly) emptyList() else repo.ayahs(surahNumber)
                 val timings = if (settings.batterySaverAudioOnly) null else repo.apiTimings(surahNumber, m)
+                rawApiTimings = timings
+                syncEngine = null
 
                 _state.value = _state.value.copy(
                     surah = targetSurah,
@@ -270,19 +273,24 @@ class QuranPlayerManager private constructor(context: Context) {
             durationMs = dur,
             isBuffering = false
         )
+        initSyncEngineIfReady(dur)
+    }
 
-        // If timings were null or needed validation:
-        if (_state.value.isEstimatedTiming || _state.value.timings.isEmpty()) {
-            val estimated = repo.estimateTimings(_state.value.ayahs, dur)
-            _state.value = _state.value.copy(timings = estimated, isEstimatedTiming = true)
-            syncEngine = AyahSyncEngine(estimated)
-        } else {
-            val validated = TimingTools.validate(_state.value.timings, dur)
+    private fun initSyncEngineIfReady(dur: Long) {
+        if (dur <= 0L || settings.batterySaverAudioOnly) return
+        val api = rawApiTimings
+        if (!api.isNullOrEmpty()) {
+            val validated = TimingTools.validate(api, dur)
             if (validated != null) {
                 _state.value = _state.value.copy(timings = validated, isEstimatedTiming = false)
                 syncEngine = AyahSyncEngine(validated)
-            } else {
-                val estimated = repo.estimateTimings(_state.value.ayahs, dur)
+                return
+            }
+        }
+        val ayahs = _state.value.ayahs
+        if (ayahs.isNotEmpty()) {
+            val estimated = repo.estimateTimings(ayahs, dur)
+            if (estimated.isNotEmpty()) {
                 _state.value = _state.value.copy(timings = estimated, isEstimatedTiming = true)
                 syncEngine = AyahSyncEngine(estimated)
             }
@@ -295,6 +303,9 @@ class QuranPlayerManager private constructor(context: Context) {
 
         val pos = player.currentPosition
         val dur = player.duration.coerceAtLeast(0L)
+        if (dur > 0 && (syncEngine == null || _state.value.timings.isEmpty())) {
+            initSyncEngineIfReady(dur)
+        }
         val engine = syncEngine
 
         var ayah = _state.value.currentAyah
