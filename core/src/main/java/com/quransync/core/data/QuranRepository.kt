@@ -20,6 +20,9 @@ import com.quransync.core.sync.TimingTools
 import java.io.File
 import java.io.IOException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.withContext
 import okhttp3.Request
 
@@ -432,9 +435,121 @@ class QuranRepository(context: Context) {
                 }
             }
         }
-        val combined = custom + apiList
+        val way2QuranList = if (settings.apiWay2QuranEnabled) {
+            fetchWay2QuranReciters(apiList)
+        } else {
+            emptyList()
+        }
+        val combined = custom + apiList + way2QuranList
         recitersCache = combined
         combined
+    }
+
+    private fun normalizeReciterName(name: String): String =
+        name.lowercase()
+            .replace(Regex("^(al-|el-|sheikh |imam )"), "")
+            .replace(Regex("[^a-z0-9]"), "")
+
+    private suspend fun fetchWay2QuranReciters(existing: List<Reciter>): List<Reciter> {
+        val cacheFile = File(appContext.filesDir, "way2quran_reciters_all.json")
+        val existingNames = existing.map { normalizeReciterName(it.name) }.toHashSet()
+
+        fun readCached(): List<Reciter> {
+            if (!cacheFile.exists()) return emptyList()
+            return try {
+                gson.fromJson(cacheFile.readText(), Array<Reciter>::class.java).toList()
+            } catch (_: Exception) {
+                emptyList()
+            }
+        }
+
+        if (settings.offlineMode) return readCached()
+
+        val cached = readCached()
+        if (cached.isNotEmpty()) {
+            return cached.filter { !existingNames.contains(normalizeReciterName(it.name)) }
+        }
+
+        val fetched = mutableListOf<Reciter>()
+        try {
+            fun mapDto(dto: com.quransync.core.api.Way2QuranReciterDto): Reciter? {
+                val name = dto.nameEn?.takeIf { it.isNotBlank() } ?: dto.nameAr ?: return null
+                if (existingNames.contains(normalizeReciterName(name))) return null
+                val id = 2_000_000 + kotlin.math.abs(dto.slug.hashCode() % 900_000)
+                val placeholderMoshaf = Moshaf(
+                    id = id,
+                    name = "Way2Quran • Hafs / Riwayat",
+                    server = "way2quran://${dto.slug}",
+                    surahList = (1..114).toSet()
+                )
+                return Reciter(
+                    id = id,
+                    name = name,
+                    moshafs = listOf(placeholderMoshaf),
+                    way2QuranSlug = dto.slug,
+                    source = "Way2Quran"
+                )
+            }
+
+            val firstPage = ApiFactory.way2Quran.reciters(page = 1, pageSize = 100)
+            firstPage.data.mapNotNullTo(fetched, ::mapDto)
+
+            val totalPages = firstPage.pagination?.totalPages ?: 1
+            if (totalPages > 1) {
+                val remaining = coroutineScope {
+                    (2..totalPages).map { page ->
+                        async {
+                            try {
+                                ApiFactory.way2Quran.reciters(page = page, pageSize = 100).data
+                            } catch (_: Exception) {
+                                emptyList()
+                            }
+                        }
+                    }.awaitAll()
+                }
+                for (pageData in remaining) {
+                    pageData.mapNotNullTo(fetched, ::mapDto)
+                }
+            }
+
+            if (fetched.isNotEmpty()) {
+                try {
+                    cacheFile.writeText(gson.toJson(fetched))
+                } catch (_: Exception) {}
+            }
+        } catch (_: Exception) {
+            return cached
+        }
+        return fetched
+    }
+
+    /** Resolves actual recitations/streams for a Way2Quran reciter when selected. */
+    suspend fun resolveReciterMoshafs(reciter: Reciter): Reciter = withContext(Dispatchers.IO) {
+        val slug = reciter.way2QuranSlug ?: return@withContext reciter
+        val needsResolve = reciter.moshafs.any { it.server.startsWith("way2quran://") }
+        if (!needsResolve || settings.offlineMode) return@withContext reciter
+
+        try {
+            val detail = ApiFactory.way2Quran.reciterDetail(slug).data ?: return@withContext reciter
+            val resolvedMoshafs = detail.recitations.mapNotNull { r ->
+                if (r.slug.isBlank()) return@mapNotNull null
+                val mId = 2_000_000 + kotlin.math.abs((slug + "_" + r.slug).hashCode() % 900_000)
+                Moshaf(
+                    id = mId,
+                    name = (r.nameEn?.takeIf { it.isNotBlank() } ?: r.nameAr ?: r.slug) + " (Way2Quran)",
+                    server = "https://media.way2quran.com/$slug/${r.slug}/",
+                    surahList = if (r.surahs.isNotEmpty()) r.surahs.toSet() else (1..114).toSet()
+                )
+            }
+            if (resolvedMoshafs.isEmpty()) return@withContext reciter
+
+            val updated = reciter.copy(moshafs = resolvedMoshafs)
+            // Update in-memory cache so future selections are instant
+            recitersCache = recitersCache?.map { if (it.id == updated.id) updated else it }
+            updated
+        } catch (_: Exception) {
+            reciter
+        }
     }
 
     private fun ReciterDto.toModel(): Reciter? {
@@ -455,6 +570,46 @@ class QuranRepository(context: Context) {
 
     // ----------------------------------------------------------------- Audio
 
+    /**
+     * Resolves the exact streaming audio URL for a Moshaf + Surah.
+     * For Way2Quran recordings, queries `/audio/{reciterSlug}/{recitationSlug}/{surah}`
+     * because some reciters use `1.mp3` while others use `001.mp3`.
+     */
+    suspend fun resolveAudioUrl(m: Moshaf, surah: Int): String = withContext(Dispatchers.IO) {
+        val local = localAudioFile(m, surah)
+        if (local.exists()) return@withContext local.toURI().toString()
+
+        if (!settings.offlineMode) {
+            val way2Pair = extractWay2QuranSlugs(m.server)
+            if (way2Pair != null) {
+                try {
+                    val url = ApiFactory.way2Quran.audio(way2Pair.first, way2Pair.second, surah).data?.url
+                    if (!url.isNullOrBlank()) {
+                        return@withContext url.replace("http://", "https://")
+                    }
+                } catch (_: Exception) {
+                }
+            }
+        }
+        audioUrl(m, surah)
+    }
+
+    private fun extractWay2QuranSlugs(server: String): Pair<String, String>? {
+        if (server.startsWith("way2quran://")) {
+            val slug = server.removePrefix("way2quran://").trim('/')
+            return if (slug.isNotBlank()) slug to "hafs-an-asim" else null
+        }
+        val marker = "media.way2quran.com/"
+        val idx = server.indexOf(marker, ignoreCase = true)
+        if (idx >= 0) {
+            val parts = server.substring(idx + marker.length).trim('/').split("/")
+            if (parts.size >= 2 && parts[0].isNotBlank() && parts[1].isNotBlank()) {
+                return parts[0] to parts[1]
+            }
+        }
+        return null
+    }
+
     fun audioUrl(m: Moshaf, surah: Int): String {
         val serverStr = m.server.removePrefix("file://")
         val dir = File(serverStr)
@@ -467,6 +622,10 @@ class QuranRepository(context: Context) {
             } else if (dir.isFile) {
                 return dir.toURI().toString()
             }
+        }
+        if (m.server.startsWith("way2quran://")) {
+            val slug = m.server.removePrefix("way2quran://").trim('/')
+            return "https://media.way2quran.com/$slug/hafs-an-asim/%03d.mp3".format(surah)
         }
         if (m.server.startsWith("file://") || m.server.startsWith("/")) {
             return File(serverStr).toURI().toString()
@@ -605,7 +764,7 @@ class QuranRepository(context: Context) {
             }
 
             val tmp = File(out.parentFile, out.name + ".part")
-            val req = Request.Builder().url(audioUrl(m, surah)).build()
+            val req = Request.Builder().url(resolveAudioUrl(m, surah)).build()
             ApiFactory.http.newCall(req).execute().use { resp ->
                 if (!resp.isSuccessful) throw IOException("HTTP ${resp.code}")
                 val body = resp.body ?: throw IOException("Empty response")

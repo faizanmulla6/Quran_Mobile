@@ -64,6 +64,13 @@ class AyahAdapter(
 
     override fun getItemCount(): Int = ayahs.size
 
+    private fun toArabicDigits(number: Int): String {
+        val arabicDigits = charArrayOf('٠', '١', '٢', '٣', '٤', '٥', '٦', '٧', '٨', '٩')
+        return number.toString().map { ch ->
+            if (ch in '0'..'9') arabicDigits[ch - '0'] else ch
+        }.joinToString("")
+    }
+
     inner class VH(private val b: ItemAyahBinding) : RecyclerView.ViewHolder(b.root) {
         fun bind(ayah: Ayah) {
             val isCurrent = ayah.number == currentAyahNumber
@@ -78,8 +85,13 @@ class AyahAdapter(
             b.ayahNumberText.text = "Ayah ${ayah.number}"
             b.iconBookmarked.visibility = if (isBookmarked) View.VISIBLE else View.GONE
 
-            // Arabic text styling
-            b.textArabic.text = ayah.arabic
+            // Arabic text styling with Arabic-Indic Ayah digits
+            val arabicDigits = toArabicDigits(ayah.number)
+            b.textArabic.text = if (ayah.arabic.trimEnd().endsWith(arabicDigits)) {
+                ayah.arabic
+            } else {
+                "${ayah.arabic}  $arabicDigits"
+            }
             b.textArabic.typeface = arabicTypeface
             b.textArabic.setTextSize(TypedValue.COMPLEX_UNIT_SP, arabicFontSizeSp.toFloat())
             b.textArabic.setTextColor(

@@ -64,7 +64,8 @@ class QuranPlayerManager private constructor(context: Context) {
     private val ticker = object : Runnable {
         override fun run() {
             onPlaybackTick()
-            handler.postDelayed(this, 150)
+            val delayMs = if (settings.batterySaverAudioOnly) 1500L else 150L
+            handler.postDelayed(this, delayMs)
         }
     }
 
@@ -207,20 +208,23 @@ class QuranPlayerManager private constructor(context: Context) {
                 val targetSurah = allSurahs.firstOrNull { it.number == surahNumber } ?: return@launch
 
                 val allReciters = repo.reciters()
-                val r = reciterOverride ?: _state.value.reciter
+                val rawR = reciterOverride ?: _state.value.reciter
                     ?: allReciters.firstOrNull { it.id == settings.activeReciterId }
                     ?: allReciters.first()
-                val m = moshafOverride ?: _state.value.moshaf
-                    ?: r.moshafs.firstOrNull { it.id == settings.activeMoshafId }
-                    ?: r.moshafs.first()
+                val r = repo.resolveReciterMoshafs(rawR)
+                val m = if (moshafOverride != null && !moshafOverride.server.startsWith("way2quran://")) {
+                    moshafOverride
+                } else {
+                    r.moshafs.firstOrNull { it.id == settings.activeMoshafId } ?: r.moshafs.first()
+                }
 
                 settings.activeSurah = surahNumber
                 settings.activeAyah = startAyah
                 settings.activeReciterId = r.id
                 settings.activeMoshafId = m.id
 
-                val ayahs = repo.ayahs(surahNumber)
-                val timings = repo.apiTimings(surahNumber, m)
+                val ayahs = if (settings.batterySaverAudioOnly) emptyList() else repo.ayahs(surahNumber)
+                val timings = if (settings.batterySaverAudioOnly) null else repo.apiTimings(surahNumber, m)
 
                 _state.value = _state.value.copy(
                     surah = targetSurah,
@@ -236,14 +240,7 @@ class QuranPlayerManager private constructor(context: Context) {
                     syncEngine = AyahSyncEngine(timings)
                 }
 
-                val audioUrl = withContext(Dispatchers.IO) {
-                    val local = repo.localAudioFile(m, surahNumber)
-                    if (local.exists()) {
-                        Uri.fromFile(local).toString()
-                    } else {
-                        repo.audioUrl(m, surahNumber)
-                    }
-                }
+                val audioUrl = repo.resolveAudioUrl(m, surahNumber)
 
                 val player = exoPlayer ?: return@launch
                 player.setMediaItem(MediaItem.fromUri(audioUrl))

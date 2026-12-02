@@ -25,6 +25,7 @@ import com.quransync.core.data.AppSettings
 import com.quransync.core.data.QuranRepository
 import com.quransync.core.model.AyahWord
 import com.quransync.core.model.RepeatMode
+import com.quransync.core.ui.AppUiTheme
 import com.quransync.core.ui.QuranBackgroundHelper
 import com.quransync.core.ui.QuranBackgroundTheme
 import com.quransync.core.ui.QuranFontHelper
@@ -63,6 +64,8 @@ class PlayerActivity : AppCompatActivity() {
         setupControls()
         setupFullscreenHud()
         applyBackgroundTheme(QuranBackgroundHelper.getTheme(settings.backgroundTheme))
+        applyAppChromeTheme()
+        applyBatterySaverMode()
 
         observeState()
     }
@@ -138,6 +141,26 @@ class PlayerActivity : AppCompatActivity() {
             Toast.makeText(this, if (settings.showWordByWord) "Word-by-word ON" else "Word-by-word OFF", Toast.LENGTH_SHORT).show()
         }
 
+        b.btnBatterySaver.setOnClickListener {
+            settings.batterySaverAudioOnly = !settings.batterySaverAudioOnly
+            applyBatterySaverMode()
+            Toast.makeText(
+                this,
+                if (settings.batterySaverAudioOnly) "Battery Saver ON (Audio-Only)" else "Battery Saver OFF",
+                Toast.LENGTH_SHORT
+            ).show()
+        }
+
+        b.btnDisableBatterySaver.setOnClickListener {
+            settings.batterySaverAudioOnly = false
+            applyBatterySaverMode()
+            // Reload current surah ayahs if they were skipped in audio-only mode
+            val currentSurah = playerManager.state.value.surah?.number
+            if (currentSurah != null && playerManager.state.value.ayahs.isEmpty()) {
+                playerManager.playSurah(currentSurah, playerManager.state.value.currentAyah)
+            }
+        }
+
         b.btnSurahInfo.setOnClickListener {
             showSurahInfoModal()
         }
@@ -211,6 +234,7 @@ class PlayerActivity : AppCompatActivity() {
 
         b.playerSurahTitle.text = "${surah.number}. ${surah.nameEnglish} • ${surah.nameArabic}"
         b.playerReciterSubtitle.text = "${state.reciter?.name ?: "Holy Quran"} (${state.moshaf?.name ?: ""})"
+        b.batterySaverSurahText.text = "${surah.number}. ${surah.nameEnglish} • ${state.reciter?.name ?: "Holy Quran"}"
         b.textCurrentAyahNumber.text = "Ayah ${state.currentAyah} / ${surah.ayahCount}"
 
         b.badgeSyncMethod.text = if (state.isEstimatedTiming) {
@@ -246,6 +270,9 @@ class PlayerActivity : AppCompatActivity() {
             b.textTimeTotal.text = formatTime(state.durationMs)
         }
 
+        // Skip heavy ayah list rendering & auto-scroll when Battery Saver is ON
+        if (settings.batterySaverAudioOnly) return
+
         // Check if surah ayahs need reloading
         if (adapter.itemCount != state.ayahs.size || adapter.itemCount == 0) {
             lifecycleScope.launch {
@@ -268,6 +295,30 @@ class PlayerActivity : AppCompatActivity() {
             }
             scroller.targetPosition = targetIdx
             b.recyclerAyahs.layoutManager?.startSmoothScroll(scroller)
+        }
+    }
+
+    private fun applyAppChromeTheme() {
+        val c = AppUiTheme.fromKey(settings.appTheme).resolveColors(this, settings.darkMode)
+        b.playerTopBar.setBackgroundColor(c.surface)
+        b.playerBottomControls.setBackgroundColor(c.surface)
+        b.playerSurahTitle.setTextColor(c.accent)
+        window.statusBarColor = c.surface
+        window.navigationBarColor = c.surface
+    }
+
+    private fun applyBatterySaverMode() {
+        val enabled = settings.batterySaverAudioOnly
+        if (enabled) {
+            window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+            b.recyclerAyahs.visibility = View.GONE
+            b.batterySaverPanel.visibility = View.VISIBLE
+            b.btnBatterySaver.setColorFilter(getColor(com.quransync.core.R.color.gold_bright))
+        } else {
+            window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+            b.recyclerAyahs.visibility = View.VISIBLE
+            b.batterySaverPanel.visibility = View.GONE
+            b.btnBatterySaver.setColorFilter(getColor(com.quransync.core.R.color.text_secondary))
         }
     }
 

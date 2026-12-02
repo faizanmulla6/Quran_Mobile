@@ -24,6 +24,9 @@ object ApiConfig {
     const val TRANSLATION_ID = "20"
 
     const val ZEKR_BASE = "https://www.zekr.online/"
+
+    /** Way2Quran Public API v1 (1,300+ reciters, riwayat, audio streams). */
+    const val WAY2QURAN_BASE = "https://way2quran.com/api/public/v1/"
 }
 
 object ApiFactory {
@@ -44,4 +47,5 @@ object ApiFactory {
     val mp3Quran: MP3QuranApi by lazy { retrofit(ApiConfig.MP3QURAN_BASE).create(MP3QuranApi::class.java) }
     val quran: QuranApi by lazy { retrofit(ApiConfig.QURAN_BASE).create(QuranApi::class.java) }
     val zekr: ZekrApi by lazy { retrofit(ApiConfig.ZEKR_BASE).create(ZekrApi::class.java) }
+    val way2Quran: Way2QuranApi by lazy { retrofit(ApiConfig.WAY2QURAN_BASE).create(Way2QuranApi::class.java) }
 }

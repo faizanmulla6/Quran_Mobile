@@ -108,6 +108,16 @@
             android:src="@drawable/ic_bookmark_border"
             app:tint="@color/gold" />
 
+        <!-- Battery Saver (Audio-Only) Toggle -->
+        <ImageButton
+            android:id="@+id/btnBatterySaver"
+            android:layout_width="40dp"
+            android:layout_height="40dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="Battery Saver Audio-Only"
+            android:src="@drawable/ic_battery_saver"
+            app:tint="@color/text_secondary" />
+
         <!-- Background Artwork Picker -->
         <ImageButton
             android:id="@+id/btnBackgroundTheme"
@@ -139,6 +149,65 @@
         android:paddingBottom="16dp"
         app:layout_constraintBottom_toTopOf="@id/playerBottomControls"
         app:layout_constraintTop_toBottomOf="@id/playerTopBar" />
+
+    <!-- AMOLED Battery-Saver Audio-Only Panel -->
+    <LinearLayout
+        android:id="@+id/batterySaverPanel"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:background="#000000"
+        android:gravity="center"
+        android:orientation="vertical"
+        android:padding="28dp"
+        android:visibility="gone"
+        app:layout_constraintBottom_toTopOf="@id/playerBottomControls"
+        app:layout_constraintTop_toBottomOf="@id/playerTopBar">
+
+        <ImageView
+            android:layout_width="64dp"
+            android:layout_height="64dp"
+            android:src="@drawable/ic_battery_saver"
+            app:tint="@color/gold_bright" />
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="16dp"
+            android:text="Voice-Only Battery Saver"
+            android:textColor="@color/gold_bright"
+            android:textSize="20sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/batterySaverSurahText"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:gravity="center"
+            android:text="1. Al-Fatihah • Mishary Rashid Alafasy"
+            android:textColor="@color/text_primary"
+            android:textSize="15sp" />
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="10dp"
+            android:gravity="center"
+            android:text="Screen-on lock and live Ayah text rendering are paused to save battery. You can lock your screen and listen in the background."
+            android:textColor="@color/text_muted"
+            android:textSize="13sp" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnDisableBatterySaver"
+            style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+            android:layout_width="wrap_content"
+            android:layout_height="44dp"
+            android:layout_marginTop="20dp"
+            android:text="Show Mushaf Reader"
+            android:textColor="@color/gold"
+            app:cornerRadius="22dp"
+            app:strokeColor="@color/gold" />
+    </LinearLayout>
 
     <!-- Bottom Playback Controls Bar -->
     <LinearLayout

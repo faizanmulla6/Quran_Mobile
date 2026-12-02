@@ -460,6 +460,36 @@
                         app:strokeColor="@color/card_stroke" />
 
                     <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btnSelectAppTheme"
+                        style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="App Theme: Emerald &amp; Gold"
+                        android:textAlignment="viewStart"
+                        android:textColor="@color/text_primary"
+                        app:icon="@drawable/ic_wallpaper"
+                        app:iconTint="@color/gold"
+                        app:strokeColor="@color/card_stroke" />
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btnSelectDarkMode"
+                        style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="Appearance: Dark"
+                        android:textAlignment="viewStart"
+                        android:textColor="@color/text_primary"
+                        app:strokeColor="@color/card_stroke" />
+
+                    <com.google.android.material.switchmaterial.SwitchMaterial
+                        android:id="@+id/switchDarkMode"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:checked="true"
+                        android:text="Dark Mode"
+                        android:textColor="@color/text_primary" />
+
+                    <com.google.android.material.button.MaterialButton
                         android:id="@+id/btnSelectBackgroundTheme"
                         style="@style/Widget.MaterialComponents.Button.OutlinedButton"
                         android:layout_width="match_parent"
@@ -521,6 +551,14 @@
                         android:checked="true"
                         android:text="Auto-play Next"
                         android:textColor="@color/text_primary" />
+
+                    <com.google.android.material.switchmaterial.SwitchMaterial
+                        android:id="@+id/switchBatterySaver"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:checked="false"
+                        android:text="Battery Saver (Voice-Only)"
+                        android:textColor="@color/gold_bright" />
                 </LinearLayout>
             </ScrollView>
         </FrameLayout>

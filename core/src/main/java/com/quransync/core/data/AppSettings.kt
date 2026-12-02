@@ -86,6 +86,16 @@ class AppSettings(context: Context) {
         get() = sp.getString("bg_theme", "DARK_EMERALD") ?: "DARK_EMERALD"
         set(v) = sp.edit().putString("bg_theme", v).apply()
 
+    /** App-wide UI Color Theme: EMERALD_GOLD, ROYAL_SAPPHIRE, DESERT_AMBER, CELESTIAL_INDIGO, OTTOMAN_TURQUOISE, CLASSIC_PARCHMENT */
+    var appTheme: String
+        get() = sp.getString("app_theme", "EMERALD_GOLD") ?: "EMERALD_GOLD"
+        set(v) = sp.edit().putString("app_theme", v).apply()
+
+    /** Dark mode preference: DARK, AMOLED, LIGHT, SYSTEM */
+    var darkMode: String
+        get() = sp.getString("dark_mode", "DARK") ?: "DARK"
+        set(v) = sp.edit().putString("dark_mode", v).apply()
+
     /** Custom background image path or URL */
     var customBackgroundImage: String?
         get() = sp.getString("custom_bg_image", null)
@@ -101,9 +111,9 @@ class AppSettings(context: Context) {
         get() = sp.getBoolean("show_word_by_word", false)
         set(v) = sp.edit().putBoolean("show_word_by_word", v).apply()
 
-    /** Quran script & typography: MUSHAF_UTHMANI, INDO_PAK, AMIRI_NASKH, SYSTEM_SERIF, SYSTEM_CLEAN */
+    /** Quran script & typography: MADINAH_1441, MUSHAF_UTHMANI, INDO_PAK, AMIRI_NASKH, SYSTEM_SERIF, SYSTEM_CLEAN */
     var quranScriptFont: String
-        get() = sp.getString("quran_script_font", "MUSHAF_UTHMANI") ?: "MUSHAF_UTHMANI"
+        get() = sp.getString("quran_script_font", "MADINAH_1441") ?: "MADINAH_1441"
         set(v) = sp.edit().putString("quran_script_font", v).apply()
 
     // ---------------------------------------------------- API Source Management
@@ -127,6 +137,16 @@ class AppSettings(context: Context) {
     var apiZekrEnabled: Boolean
         get() = sp.getBoolean("api_zekr_enabled", true)
         set(v) = sp.edit().putBoolean("api_zekr_enabled", v).apply()
+
+    /** Enable Way2Quran Public API v1 (1,300+ reciters) */
+    var apiWay2QuranEnabled: Boolean
+        get() = sp.getBoolean("api_way2quran_enabled", true)
+        set(v) = sp.edit().putBoolean("api_way2quran_enabled", v).apply()
+
+    /** Background play only voice (Audio-Only Battery Saver mode) */
+    var batterySaverAudioOnly: Boolean
+        get() = sp.getBoolean("battery_saver_audio_only", false)
+        set(v) = sp.edit().putBoolean("battery_saver_audio_only", v).apply()
 
     // ---------------------------------------------------- Playback & Device State
 

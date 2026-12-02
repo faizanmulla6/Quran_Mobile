@@ -27,6 +27,9 @@ import com.quransync.core.model.Bookmark
 import com.quransync.core.model.Moshaf
 import com.quransync.core.model.Reciter
 import com.quransync.core.model.Surah
+import com.quransync.core.ui.AppThemeHelper
+import com.quransync.core.ui.AppUiTheme
+import com.quransync.core.ui.DarkModeOption
 import com.quransync.core.ui.QuranBackgroundHelper
 import com.quransync.core.ui.QuranBackgroundTheme
 import com.quransync.core.ui.QuranScriptFont
@@ -73,6 +76,7 @@ class MainActivity : AppCompatActivity() {
         setupMiniPlayer()
         setupTopBar()
         setupSettings()
+        applyAppTheme()
 
         observePlayerState()
         loadData()
@@ -267,6 +271,23 @@ class MainActivity : AppCompatActivity() {
         b.btnSelectBackgroundTheme.text = "Artwork: ${currentBg.displayName}"
         b.btnSelectBackgroundTheme.setOnClickListener { showBackgroundThemePicker() }
 
+        val currentAppTheme = AppUiTheme.fromKey(settings.appTheme)
+        b.btnSelectAppTheme.text = "App Theme: ${currentAppTheme.displayName}"
+        b.btnSelectAppTheme.setOnClickListener { showAppThemePicker() }
+
+        val currentDark = DarkModeOption.fromKey(settings.darkMode)
+        b.btnSelectDarkMode.text = "Appearance: ${currentDark.displayName}"
+        b.btnSelectDarkMode.setOnClickListener { showDarkModePicker() }
+
+        b.switchDarkMode.isChecked = currentDark != DarkModeOption.LIGHT
+        b.switchDarkMode.setOnCheckedChangeListener { _, isChecked ->
+            val target = if (isChecked) DarkModeOption.DARK else DarkModeOption.LIGHT
+            settings.darkMode = target.key
+            AppThemeHelper.applyNightMode(target.key)
+            b.btnSelectDarkMode.text = "Appearance: ${target.displayName}"
+            applyAppTheme()
+        }
+
         b.textArabicFontSizeLabel.text = "Arabic Font Size: ${settings.arabicFontSize} sp"
         b.sliderArabicFontSize.value = settings.arabicFontSize.toFloat().coerceIn(28f, 56f)
         b.sliderArabicFontSize.addOnChangeListener { _, value, fromUser ->
@@ -295,6 +316,16 @@ class MainActivity : AppCompatActivity() {
         b.switchAutoPlayNext.isChecked = settings.autoPlayNextSurah
         b.switchAutoPlayNext.setOnCheckedChangeListener { _, isChecked ->
             settings.autoPlayNextSurah = isChecked
+        }
+
+        b.switchBatterySaver.isChecked = settings.batterySaverAudioOnly
+        b.switchBatterySaver.setOnCheckedChangeListener { _, isChecked ->
+            settings.batterySaverAudioOnly = isChecked
+            Toast.makeText(
+                this,
+                if (isChecked) "Battery Saver ON: Audio-only background playback" else "Battery Saver OFF: Full Mushaf sync",
+                Toast.LENGTH_SHORT
+            ).show()
         }
 
         b.btnDownloadFullQuran.setOnClickListener { showFullQuranDownloadDialog() }
@@ -518,6 +549,74 @@ class MainActivity : AppCompatActivity() {
                 b.btnSelectScriptFont.text = "Font: ${chosen.displayName}"
                 dialog.dismiss()
                 Toast.makeText(this, "Selected ${chosen.displayName}", Toast.LENGTH_SHORT).show()
+            }
+            .setNegativeButton("Cancel", null)
+            .show()
+    }
+
+    private fun applyAppTheme() {
+        val theme = AppUiTheme.fromKey(settings.appTheme)
+        val c = theme.resolveColors(this, settings.darkMode)
+
+        b.root.setBackgroundColor(c.bg)
+        b.topBar.setBackgroundColor(c.surface)
+        b.searchCard.setCardBackgroundColor(c.card)
+        b.bottomNav.setBackgroundColor(c.surface)
+        b.miniPlayer.miniPlayerRoot.setCardBackgroundColor(c.cardElevated)
+        b.appTitle.setTextColor(c.accent)
+        b.headerActiveReciter.setTextColor(c.textSecondary)
+
+        window.statusBarColor = c.bg
+        window.navigationBarColor = c.surface
+        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.M) {
+            @Suppress("DEPRECATION")
+            val flags = window.decorView.systemUiVisibility
+            @Suppress("DEPRECATION")
+            window.decorView.systemUiVisibility = if (c.isLight) {
+                flags or View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR
+            } else {
+                flags and View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR.inv()
+            }
+        }
+    }
+
+    private fun showAppThemePicker() {
+        val themes = AppUiTheme.values()
+        val names = themes.map { "${it.displayName}\n${it.description}" }.toTypedArray()
+        val current = AppUiTheme.fromKey(settings.appTheme)
+        val currentIdx = themes.indexOf(current).coerceAtLeast(0)
+
+        AlertDialog.Builder(this)
+            .setTitle("Choose App Theme")
+            .setSingleChoiceItems(names, currentIdx) { dialog, which ->
+                val chosen = themes[which]
+                settings.appTheme = chosen.key
+                b.btnSelectAppTheme.text = "App Theme: ${chosen.displayName}"
+                applyAppTheme()
+                dialog.dismiss()
+                Toast.makeText(this, "Theme: ${chosen.displayName}", Toast.LENGTH_SHORT).show()
+            }
+            .setNegativeButton("Cancel", null)
+            .show()
+    }
+
+    private fun showDarkModePicker() {
+        val options = DarkModeOption.values()
+        val names = options.map { it.displayName }.toTypedArray()
+        val current = DarkModeOption.fromKey(settings.darkMode)
+        val currentIdx = options.indexOf(current).coerceAtLeast(0)
+
+        AlertDialog.Builder(this)
+            .setTitle("Appearance & Dark Mode")
+            .setSingleChoiceItems(names, currentIdx) { dialog, which ->
+                val chosen = options[which]
+                settings.darkMode = chosen.key
+                AppThemeHelper.applyNightMode(chosen.key)
+                b.btnSelectDarkMode.text = "Appearance: ${chosen.displayName}"
+                b.switchDarkMode.isChecked = chosen != DarkModeOption.LIGHT
+                applyAppTheme()
+                dialog.dismiss()
+                Toast.makeText(this, "Appearance: ${chosen.displayName}", Toast.LENGTH_SHORT).show()
             }
             .setNegativeButton("Cancel", null)
             .show()

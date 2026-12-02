@@ -20,7 +20,9 @@ data class Moshaf(
 data class Reciter(
     val id: Int,
     val name: String,
-    val moshafs: List<Moshaf>
+    val moshafs: List<Moshaf>,
+    val way2QuranSlug: String? = null,
+    val source: String = "MP3Quran"
 )
 
 data class Ayah(

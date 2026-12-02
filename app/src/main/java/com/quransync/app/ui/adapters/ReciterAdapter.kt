@@ -43,7 +43,7 @@ class ReciterAdapter(
             b.reciterMoshaf.text = moshaf.name.ifBlank { "Hafs A'n Assem" }
 
             val total = if (moshaf.surahList.isNotEmpty()) moshaf.surahList.size else 114
-            b.reciterStatus.text = "$total Surahs Available"
+            b.reciterStatus.text = "$total Surahs • ${reciter.source}"
 
             val isActive = moshaf.id == activeMoshafId
             b.badgeActive.visibility = if (isActive) View.VISIBLE else View.GONE
