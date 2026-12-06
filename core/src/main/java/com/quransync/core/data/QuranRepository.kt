@@ -901,8 +901,8 @@ class QuranRepository(context: Context) {
             .removePrefix("http://")
             .trimEnd('/')
 
-    fun estimateTimings(ayahs: List<Ayah>, durationMs: Long): List<AyahTiming> =
-        TimingTools.estimate(ayahs, durationMs)
+    fun estimateTimings(ayahs: List<Ayah>, durationMs: Long, hasBasmalaIntro: Boolean = false): List<AyahTiming> =
+        TimingTools.estimate(ayahs, durationMs, hasBasmalaIntro)
 
     // ------------------------------------------------- Bookmarks and history
 

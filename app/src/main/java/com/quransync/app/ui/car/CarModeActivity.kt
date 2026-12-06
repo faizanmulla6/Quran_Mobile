@@ -168,8 +168,10 @@ class CarModeActivity : AppCompatActivity() {
 
         if (enabled) {
             b.carHeaderRow.visibility = View.GONE
+            b.carSurahInfoRow.visibility = View.GONE
+            b.carDivider.visibility = View.GONE
             b.carControlsPanel.visibility = View.GONE
-            b.carBtnExitFullscreenTop.visibility = View.VISIBLE
+            b.carBtnExitFullscreenTop.visibility = View.GONE
             b.carTextArabic.setTextSize(TypedValue.COMPLEX_UNIT_SP, 52f)
 
             insetsController.hide(WindowInsetsCompat.Type.systemBars())
@@ -179,6 +181,8 @@ class CarModeActivity : AppCompatActivity() {
             Toast.makeText(this, "Fullscreen Car Mode. Tap screen to reveal controls.", Toast.LENGTH_SHORT).show()
         } else {
             b.carHeaderRow.visibility = View.VISIBLE
+            b.carSurahInfoRow.visibility = View.VISIBLE
+            b.carDivider.visibility = View.VISIBLE
             b.carControlsPanel.visibility = View.VISIBLE
             b.carBtnExitFullscreenTop.visibility = View.GONE
             b.carTextArabic.setTextSize(TypedValue.COMPLEX_UNIT_SP, 44f)

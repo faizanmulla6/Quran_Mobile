@@ -55,6 +55,8 @@ class QuranPlayerManager private constructor(context: Context) {
     private var exoPlayer: ExoPlayer? = null
     private var syncEngine: AyahSyncEngine? = null
     private var rawApiTimings: List<AyahTiming>? = null
+    private var lastSyncDurationMs: Long = 0L
+    private var pendingSeekAyah: Int = 1
     private var loadJob: Job? = null
 
     private val _state = MutableStateFlow(PlayerState())
@@ -227,6 +229,8 @@ class QuranPlayerManager private constructor(context: Context) {
                 val ayahs = if (settings.batterySaverAudioOnly) emptyList() else repo.ayahs(surahNumber)
                 val timings = if (settings.batterySaverAudioOnly) null else repo.apiTimings(surahNumber, m)
                 rawApiTimings = timings
+                lastSyncDurationMs = 0L
+                pendingSeekAyah = startAyah
                 syncEngine = null
 
                 _state.value = _state.value.copy(
@@ -278,21 +282,32 @@ class QuranPlayerManager private constructor(context: Context) {
 
     private fun initSyncEngineIfReady(dur: Long) {
         if (dur <= 0L || settings.batterySaverAudioOnly) return
+        lastSyncDurationMs = dur
         val api = rawApiTimings
         if (!api.isNullOrEmpty()) {
             val validated = TimingTools.validate(api, dur)
             if (validated != null) {
                 _state.value = _state.value.copy(timings = validated, isEstimatedTiming = false)
                 syncEngine = AyahSyncEngine(validated)
+                if (pendingSeekAyah > 1) {
+                    exoPlayer?.seekTo(syncEngine?.startOf(pendingSeekAyah) ?: 0L)
+                    pendingSeekAyah = 1
+                }
                 return
             }
         }
         val ayahs = _state.value.ayahs
         if (ayahs.isNotEmpty()) {
-            val estimated = repo.estimateTimings(ayahs, dur)
+            val surahNo = _state.value.surah?.number ?: 1
+            val hasBasmala = surahNo != 1 && surahNo != 9
+            val estimated = repo.estimateTimings(ayahs, dur, hasBasmala)
             if (estimated.isNotEmpty()) {
                 _state.value = _state.value.copy(timings = estimated, isEstimatedTiming = true)
                 syncEngine = AyahSyncEngine(estimated)
+                if (pendingSeekAyah > 1) {
+                    exoPlayer?.seekTo(syncEngine?.startOf(pendingSeekAyah) ?: 0L)
+                    pendingSeekAyah = 1
+                }
             }
         }
     }
@@ -303,7 +318,8 @@ class QuranPlayerManager private constructor(context: Context) {
 
         val pos = player.currentPosition
         val dur = player.duration.coerceAtLeast(0L)
-        if (dur > 0 && (syncEngine == null || _state.value.timings.isEmpty())) {
+        val durationShifted = lastSyncDurationMs > 0 && kotlin.math.abs(dur - lastSyncDurationMs) > (dur * 0.03).toLong()
+        if (dur > 0 && (syncEngine == null || _state.value.timings.isEmpty() || durationShifted)) {
             initSyncEngineIfReady(dur)
         }
         val engine = syncEngine

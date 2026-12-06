@@ -53,19 +53,45 @@ object TimingTools {
 
     /**
      * Fallback when a reciter has no timing data: split the audio duration across
-     * ayahs in proportion to the length of their Arabic text. Good enough to keep
-     * the highlight roughly in step, but NOT exact.
+     * ayahs using spoken Arabic letter weights (ignoring diacritics), madd elongation,
+     * per-ayah waqf/breath pause, and an optional Basmala intro for Surahs 2..114 (except 9).
      */
-    fun estimate(ayahs: List<Ayah>, durationMs: Long): List<AyahTiming> {
+    fun estimate(
+        ayahs: List<Ayah>,
+        durationMs: Long,
+        hasBasmalaIntro: Boolean = false
+    ): List<AyahTiming> {
         if (ayahs.isEmpty() || durationMs <= 0) return emptyList()
-        val weights = ayahs.map { a -> max(1, a.arabic.count { !it.isWhitespace() }).toDouble() }
+
+        val introMs = if (hasBasmalaIntro && durationMs > 20_000L) 4_500L else 0L
+        val effectiveDuration = (durationMs - introMs).coerceAtLeast(1L)
+
+        val weights = ayahs.map { a ->
+            var letterWeight = 0.0
+            for (ch in a.arabic) {
+                if (ch in '\u0621'..'\u064A' || ch == '\u0671') {
+                    letterWeight += 1.0
+                    // Long vowels / madd letters take slightly longer to recite
+                    if (ch == 'ا' || ch == 'و' || ch == 'ي' || ch == 'ى' || ch == '\u0670') {
+                        letterWeight += 0.45
+                    }
+                }
+            }
+            // Base pause/waqf weight per ayah so short ayahs aren't compressed to <1s
+            max(1.0, letterWeight) + 8.0
+        }
+
         val total = weights.sum()
         var cursor = 0.0
         return ayahs.mapIndexed { i, a ->
-            val start = (cursor / total * durationMs).toLong()
+            val start = if (i == 0) 0L else introMs + (cursor / total * effectiveDuration).toLong()
             cursor += weights[i]
-            val end = (cursor / total * durationMs).toLong()
-            AyahTiming(a.number, start, end)
+            val end = if (i == ayahs.lastIndex) {
+                durationMs
+            } else {
+                introMs + (cursor / total * effectiveDuration).toLong()
+            }
+            AyahTiming(a.number, start, end.coerceAtLeast(start))
         }
     }
 }
