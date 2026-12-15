@@ -21,11 +21,41 @@ interface QuranApi {
         @Query("language") language: String = "en",
         @Query("translations") translations: String = ApiConfig.TRANSLATION_ID,
         @Query("words") words: Boolean = true,
-        @Query("word_fields") wordFields: String = "text_uthmani,location",
+        @Query("word_fields") wordFields: String = "text_uthmani,location,audio_url",
         @Query("fields") fields: String = "text_uthmani",
         @Query("per_page") perPage: Int = 50,
         @Query("page") page: Int = 1
     ): VersesResponse
+
+    @GET("tafsirs/{tafsirId}/by_ayah/{verseKey}")
+    suspend fun ayahTafsir(
+        @Path("tafsirId") tafsirId: String,
+        @Path("verseKey") verseKey: String
+    ): TafsirResponse
+
+    @GET("search")
+    suspend fun search(
+        @Query("q") query: String,
+        @Query("size") size: Int = 20,
+        @Query("page") page: Int = 1
+    ): SearchResponse
+
+    @GET("verses/by_page/{pageNumber}")
+    suspend fun versesByPage(
+        @Path("pageNumber") pageNumber: Int,
+        @Query("fields") fields: String = "text_uthmani,verse_key,page_number",
+        @Query("per_page") perPage: Int = 50
+    ): VersesResponse
+
+    @GET("juzs")
+    suspend fun juzs(): JuzsResponse
+
+    @GET("chapter_recitations/{recitationId}/{chapter}")
+    suspend fun chapterRecitationSegments(
+        @Path("recitationId") recitationId: Int = 7,
+        @Path("chapter") chapter: Int,
+        @Query("segments") segments: Boolean = true
+    ): ChapterRecitationResponse
 }
 
 data class ChaptersResponse(val chapters: List<ChapterDto> = emptyList())
@@ -76,8 +106,51 @@ data class WordDto(
     val position: Int = 0,
     @SerializedName("text_uthmani") val textUthmani: String? = null,
     @SerializedName("char_type_name") val charTypeName: String? = null,
+    @SerializedName("audio_url") val audioUrl: String? = null,
     val translation: TranslationDto? = null,
     val transliteration: TransliterationDto? = null
 )
 
 data class TransliterationDto(val text: String? = null)
+
+data class TafsirResponse(val tafsir: TafsirDto? = null)
+
+data class TafsirDto(
+    @SerializedName("resource_id") val resourceId: Int = 0,
+    @SerializedName("resource_name") val resourceName: String? = null,
+    @SerializedName("verse_key") val verseKey: String? = null,
+    val text: String? = null
+)
+
+data class SearchResponse(val search: SearchDataDto? = null)
+
+data class SearchDataDto(val results: List<SearchResultDto> = emptyList())
+
+data class SearchResultDto(
+    @SerializedName("verse_key") val verseKey: String? = null,
+    val text: String? = null,
+    val translations: List<TranslationDto>? = null
+)
+
+data class JuzsResponse(val juzs: List<JuzDto> = emptyList())
+
+data class JuzDto(
+    @SerializedName("juz_number") val juzNumber: Int = 0,
+    @SerializedName("verse_mapping") val verseMapping: Map<String, String>? = null,
+    @SerializedName("verses_count") val versesCount: Int = 0
+)
+
+data class ChapterRecitationResponse(
+    @SerializedName("audio_file") val audioFile: ChapterAudioFileDto? = null
+)
+
+data class ChapterAudioFileDto(
+    val timestamps: List<VerseTimestampDto> = emptyList()
+)
+
+data class VerseTimestampDto(
+    @SerializedName("verse_key") val verseKey: String? = null,
+    @SerializedName("timestamp_from") val timestampFrom: Long = 0L,
+    @SerializedName("timestamp_to") val timestampTo: Long = 0L,
+    val segments: List<List<Long>> = emptyList()
+)

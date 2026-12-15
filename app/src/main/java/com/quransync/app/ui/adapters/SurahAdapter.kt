@@ -6,6 +6,7 @@ import android.view.ViewGroup
 import androidx.recyclerview.widget.RecyclerView
 import com.quransync.app.databinding.ItemSurahBinding
 import com.quransync.core.model.Surah
+import com.quransync.core.ui.ResolvedThemeColors
 
 class SurahAdapter(
     private val onClick: (Surah) -> Unit,
@@ -14,6 +15,12 @@ class SurahAdapter(
 
     private var items: List<Surah> = emptyList()
     private var downloadedSet: Set<Int> = emptySet()
+    private var themeColors: ResolvedThemeColors? = null
+
+    fun applyTheme(c: ResolvedThemeColors) {
+        themeColors = c
+        notifyDataSetChanged()
+    }
 
     fun submit(list: List<Surah>, downloaded: Set<Int> = emptySet()) {
         items = list
@@ -42,6 +49,15 @@ class SurahAdapter(
             b.surahPlaceBadge.text = surah.revelationPlace.replaceFirstChar { it.uppercase() }
 
             b.iconDownloaded.visibility = if (isDownloaded) View.VISIBLE else View.GONE
+
+            themeColors?.let { c ->
+                (b.root as? androidx.cardview.widget.CardView)?.setCardBackgroundColor(c.card)
+                b.surahNumber.setTextColor(c.accent)
+                b.surahNameEnglish.setTextColor(c.textPrimary)
+                b.surahMeaning.setTextColor(c.textSecondary)
+                b.surahVersesCount.setTextColor(c.textSecondary)
+                b.surahNameArabic.setTextColor(c.accent)
+            }
 
             b.root.setOnClickListener { onClick(surah) }
             b.root.setOnLongClickListener {

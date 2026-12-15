@@ -56,6 +56,21 @@ class AppSettings(context: Context) {
         get() = sp.getString("translation_id", "20") ?: "20"
         set(v) = sp.edit().putString("translation_id", v).apply()
 
+    /** Tafsir resource ID on Quran.com v4: "169" (Ibn Kathir EN), "160" (Ibn Kathir UR), "16" (Muyassar AR), "91" (Al-Sa'di AR) */
+    var tafsirId: String
+        get() = sp.getString("tafsir_id", "169") ?: "169"
+        set(v) = sp.edit().putString("tafsir_id", v).apply()
+
+    /** Last viewed Madinah Mushaf 1441H page (1..604) */
+    var lastMushafPage: Int
+        get() = sp.getInt("last_mushaf_page", 1).coerceIn(1, 604)
+        set(v) = sp.edit().putInt("last_mushaf_page", v.coerceIn(1, 604)).apply()
+
+    /** Reading View (Mushaf-only Arabic without translation) vs Translation View (Quran.com Next.js style) */
+    var readingModeMushafOnly: Boolean
+        get() = sp.getBoolean("reading_mode_mushaf", false)
+        set(v) = sp.edit().putBoolean("reading_mode_mushaf", v).apply()
+
     /** Whether to show English translation on fullscreen ayah overlay (default false for pure Arabic Mushaf) */
     var showTranslationInFullscreen: Boolean
         get() = sp.getBoolean("show_translation_fullscreen", false)
@@ -86,9 +101,9 @@ class AppSettings(context: Context) {
         get() = sp.getString("default_repeat", "OFF") ?: "OFF"
         set(v) = sp.edit().putString("default_repeat", v).apply()
 
-    /** Background Theme: DARK_EMERALD, LIGHT_PARCHMENT, MAKKAH, MADINAH, ARABESQUE, CUSTOM */
+    /** Background Theme: SOLID_COLOR, KAABA_NIGHT, MADINAH_DOME, MUSHAF_MANUSCRIPT, etc. */
     var backgroundTheme: String
-        get() = sp.getString("bg_theme", "DARK_EMERALD") ?: "DARK_EMERALD"
+        get() = sp.getString("bg_theme", "SOLID_COLOR") ?: "SOLID_COLOR"
         set(v) = sp.edit().putString("bg_theme", v).apply()
 
     /** App-wide UI Color Theme: EMERALD_GOLD, ROYAL_SAPPHIRE, DESERT_AMBER, CELESTIAL_INDIGO, OTTOMAN_TURQUOISE, CLASSIC_PARCHMENT */
@@ -96,9 +111,9 @@ class AppSettings(context: Context) {
         get() = sp.getString("app_theme", "EMERALD_GOLD") ?: "EMERALD_GOLD"
         set(v) = sp.edit().putString("app_theme", v).apply()
 
-    /** Dark mode preference: DARK, AMOLED, LIGHT, SYSTEM */
+    /** Dark mode preference: LIGHT (default clean look), DARK, AMOLED, SYSTEM */
     var darkMode: String
-        get() = sp.getString("dark_mode", "DARK") ?: "DARK"
+        get() = sp.getString("dark_mode", "LIGHT") ?: "LIGHT"
         set(v) = sp.edit().putString("dark_mode", v).apply()
 
     /** Custom background image path or URL */
@@ -115,6 +130,53 @@ class AppSettings(context: Context) {
     var showWordByWord: Boolean
         get() = sp.getBoolean("show_word_by_word", false)
         set(v) = sp.edit().putBoolean("show_word_by_word", v).apply()
+
+    /** Whether to render Colored Tajweed rules (Ghunnah, Qalqalah, Ikhfa, Idgham, Madd) */
+    var showTajweed: Boolean
+        get() = sp.getBoolean("show_tajweed", true)
+        set(v) = sp.edit().putBoolean("show_tajweed", v).apply()
+
+    /** Whether to highlight the active word in real time (Karaoke-style word sync) */
+    var wordByWordSync: Boolean
+        get() = sp.getBoolean("word_by_word_sync", true)
+        set(v) = sp.edit().putBoolean("word_by_word_sync", v).apply()
+
+    // ---------------------------------------------------- Car Stereo Settings
+
+    /** Whether to show English/Urdu translation in Car Stereo Mode */
+    var carShowTranslation: Boolean
+        get() = sp.getBoolean("car_show_translation", true)
+        set(v) = sp.edit().putBoolean("car_show_translation", v).apply()
+
+    /** Whether to show ONLY translation in Car Stereo Mode (hide Arabic text) */
+    var carOnlyTranslation: Boolean
+        get() = sp.getBoolean("car_only_translation", false)
+        set(v) = sp.edit().putBoolean("car_only_translation", v).apply()
+
+    /** Optional Car Stereo translation language override ("" = use app default) */
+    var carTranslationId: String
+        get() = sp.getString("car_translation_id", "") ?: ""
+        set(v) = sp.edit().putString("car_translation_id", v).apply()
+
+    /** Whether to render Colored Tajweed in Car Stereo Mode */
+    var carShowTajweed: Boolean
+        get() = sp.getBoolean("car_show_tajweed", true)
+        set(v) = sp.edit().putBoolean("car_show_tajweed", v).apply()
+
+    /** Whether to highlight the active word in Car Stereo Mode (when timestamps exist) */
+    var carWordByWordSync: Boolean
+        get() = sp.getBoolean("car_word_by_word_sync", true)
+        set(v) = sp.edit().putBoolean("car_word_by_word_sync", v).apply()
+
+    /** Arabic text size in sp for Car Stereo Mode (28..64) */
+    var carArabicFontSize: Int
+        get() = sp.getInt("car_arabic_font_size", 44).coerceIn(28, 64)
+        set(v) = sp.edit().putInt("car_arabic_font_size", v.coerceIn(28, 64)).apply()
+
+    /** Keep Car Stereo screen awake while driving */
+    var carKeepScreenOn: Boolean
+        get() = sp.getBoolean("car_keep_screen_on", true)
+        set(v) = sp.edit().putBoolean("car_keep_screen_on", v).apply()
 
     /** Quran script & typography: MADINAH_1441, MUSHAF_UTHMANI, INDO_PAK, AMIRI_NASKH, SYSTEM_SERIF, SYSTEM_CLEAN */
     var quranScriptFont: String
@@ -155,9 +217,9 @@ class AppSettings(context: Context) {
 
     // ---------------------------------------------------- Playback & Device State
 
-    /** Active selected Moshaf ID (default: 118 - Mishary Alafasy Hafs) */
+    /** Active selected Moshaf ID (default: 123 - Mishary Alafasy Hafs) */
     var activeMoshafId: Int
-        get() = sp.getInt("active_moshaf_id", 118)
+        get() = sp.getInt("active_moshaf_id", 123)
         set(v) = sp.edit().putInt("active_moshaf_id", v).apply()
 
     /** Active selected Reciter ID */

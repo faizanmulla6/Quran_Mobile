@@ -8,12 +8,15 @@ import com.quransync.core.api.QuranFoundationAuth
 import com.quransync.core.api.ReciterDto
 import com.quransync.core.api.TimingReadDto
 import com.quransync.core.model.Ayah
+import com.quransync.core.model.AyahTafsir
 import com.quransync.core.model.AyahTiming
 import com.quransync.core.model.AyahWord
 import com.quransync.core.model.Bookmark
 import com.quransync.core.model.History
+import com.quransync.core.model.JuzInfo
 import com.quransync.core.model.Moshaf
 import com.quransync.core.model.Reciter
+import com.quransync.core.model.SearchResult
 import com.quransync.core.model.Surah
 import com.quransync.core.model.SurahChapterInfo
 import com.quransync.core.sync.TimingTools
@@ -32,6 +35,7 @@ class QuranRepository(context: Context) {
     private val db = AppDatabase.get(appContext)
     private val gson = Gson()
     val settings = AppSettings(appContext)
+    val quaStore = QuaAudioStore(appContext, settings, gson)
 
     init {
         syncApiFlags()
@@ -58,6 +62,27 @@ class QuranRepository(context: Context) {
     suspend fun surahs(): List<Surah> = withContext(Dispatchers.IO) {
         val cached = db.quranDao().surahs()
         if (cached.size == 114) return@withContext cached.map { it.toModel() }
+
+        // Load from bundled 100% offline asset first
+        try {
+            val json = appContext.assets.open("surahs_114.json").bufferedReader().use { it.readText() }
+            val chapters = gson.fromJson(json, com.quransync.core.api.ChaptersResponse::class.java).chapters
+            if (chapters.size == 114) {
+                val entities = chapters.map { c ->
+                    SurahEntity(
+                        number = c.id,
+                        nameArabic = c.nameArabic ?: "",
+                        nameEnglish = c.nameSimple ?: "Surah ${c.id}",
+                        translatedName = c.translatedName?.name ?: "",
+                        ayahCount = c.versesCount,
+                        revelationPlace = c.revelationPlace ?: ""
+                    )
+                }
+                db.quranDao().insertSurahs(entities)
+                return@withContext entities.map { it.toModel() }
+            }
+        } catch (_: Exception) {}
+
         requireOnline()
         val remote = ApiFactory.quran.chapters().chapters.map { c ->
             SurahEntity(
@@ -75,8 +100,8 @@ class QuranRepository(context: Context) {
 
     // ----------------------------------------------------------------- Ayahs
 
-    suspend fun ayahs(surah: Int): List<Ayah> = withContext(Dispatchers.IO) {
-        val transId = settings.translationId
+    suspend fun ayahs(surah: Int, translationIdOverride: String? = null): List<Ayah> = withContext(Dispatchers.IO) {
+        val transId = translationIdOverride?.takeIf { it.isNotBlank() } ?: settings.translationId
         val transCacheFile = File(qfCacheDir, "ayahs_t${transId}_$surah.json")
         if (transCacheFile.exists()) {
             try {
@@ -108,8 +133,11 @@ class QuranRepository(context: Context) {
                     val ar = w.textUthmani?.trim() ?: ""
                     val tr = cleanTranslation(w.translation?.text)
                     val translit = w.transliteration?.text?.trim() ?: ""
+                    val wAudio = w.audioUrl?.takeIf { it.isNotBlank() }?.let {
+                        if (it.startsWith("http")) it else "https://audio.qurancdn.com/$it"
+                    }
                     if (ar.isNotBlank() && tr.isNotBlank() && w.charTypeName != "end") {
-                        AyahWord(ar, tr, translit)
+                        AyahWord(ar, tr, translit, wAudio)
                     } else null
                 }
                 if (!ayahWords.isNullOrEmpty()) {
@@ -189,6 +217,172 @@ class QuranRepository(context: Context) {
             emptyMap()
         }
     }
+
+    suspend fun tajweedAyahs(surah: Int): Map<Int, String> = withContext(Dispatchers.IO) {
+        val file = File(qfCacheDir, "tajweed_$surah.json")
+        if (file.exists()) {
+            try {
+                val type = object : TypeToken<Map<Int, String>>() {}.type
+                val cached: Map<Int, String>? = gson.fromJson(file.readText(), type)
+                if (!cached.isNullOrEmpty()) return@withContext cached
+            } catch (_: Exception) {}
+        }
+        if (settings.offlineMode) return@withContext emptyMap()
+        return@withContext try {
+            val resp = ApiFactory.alQuranCloud.surahTajweed(surah)
+            val map = resp.data?.ayahs.orEmpty()
+                .filter { it.numberInSurah > 0 && !it.text.isNullOrBlank() }
+                .associate { it.numberInSurah to (it.text ?: "") }
+            if (map.isNotEmpty()) {
+                try { file.writeText(gson.toJson(map)) } catch (_: Exception) {}
+            }
+            map
+        } catch (_: Exception) {
+            emptyMap()
+        }
+    }
+
+    /**
+     * Normalized word-by-word timing fractions [startFrac, endFrac] per Ayah.
+     * Prefers per-reciter exact QUA v5.2.0 word timestamps when available,
+     * falling back to Quran.com / QUL segment timestamps.
+     */
+    suspend fun wordSegments(surah: Int, moshaf: Moshaf? = null): Map<Int, List<FloatArray>> = withContext(Dispatchers.IO) {
+        if (moshaf != null) {
+            val quaSlug = quaStore.findSlugForMoshaf(moshaf)
+            if (quaSlug != null) {
+                val quaData = quaStore.loadSurahTimingsAndWords(quaSlug, surah)
+                if (quaData != null && quaData.second.isNotEmpty()) {
+                    return@withContext quaData.second
+                }
+            }
+        }
+        val file = File(qfCacheDir, "word_segments_$surah.json")
+        if (file.exists()) {
+            try {
+                val type = object : TypeToken<Map<Int, List<FloatArray>>>() {}.type
+                val cached: Map<Int, List<FloatArray>>? = gson.fromJson(file.readText(), type)
+                if (!cached.isNullOrEmpty()) return@withContext cached
+            } catch (_: Exception) {}
+        }
+        if (settings.offlineMode) return@withContext emptyMap()
+        return@withContext try {
+            val resp = ApiFactory.quran.chapterRecitationSegments(recitationId = 7, chapter = surah)
+            val result = mutableMapOf<Int, List<FloatArray>>()
+            for (ts in resp.audioFile?.timestamps.orEmpty()) {
+                val ayahNum = ts.verseKey?.substringAfter(":")?.toIntOrNull() ?: continue
+                val totalDur = (ts.timestampTo - ts.timestampFrom).coerceAtLeast(1L).toFloat()
+                val valid = ts.segments.filter { it.size >= 3 }
+                if (valid.isEmpty()) continue
+                val wordCount = valid.maxOf { it[0].toInt() }.coerceAtLeast(1)
+                val ranges = Array(wordCount) { floatArrayOf(-1f, -1f) }
+                for (seg in valid) {
+                    val idx = seg[0].toInt() - 1
+                    if (idx !in 0 until wordCount) continue
+                    val sFrac = ((seg[1] - ts.timestampFrom).toFloat() / totalDur).coerceIn(0f, 1f)
+                    val eFrac = ((seg[2] - ts.timestampFrom).toFloat() / totalDur).coerceIn(0f, 1f)
+                    if (ranges[idx][0] < 0f || sFrac < ranges[idx][0]) ranges[idx][0] = sFrac
+                    if (eFrac > ranges[idx][1]) ranges[idx][1] = eFrac
+                }
+                result[ayahNum] = ranges.toList()
+            }
+            if (result.isNotEmpty()) {
+                try { file.writeText(gson.toJson(result)) } catch (_: Exception) {}
+            }
+            result
+        } catch (_: Exception) {
+            emptyMap()
+        }
+    }
+
+    suspend fun tafsir(surah: Int, ayah: Int): AyahTafsir? = withContext(Dispatchers.IO) {
+        val tafsirId = settings.tafsirId
+        val verseKey = "$surah:$ayah"
+        val file = File(qfCacheDir, "tafsir_${tafsirId}_${surah}_$ayah.json")
+        if (file.exists()) {
+            try {
+                return@withContext gson.fromJson(file.readText(), AyahTafsir::class.java)
+            } catch (_: Exception) {}
+        }
+        if (settings.offlineMode) return@withContext null
+        return@withContext try {
+            val dto = ApiFactory.quran.ayahTafsir(tafsirId, verseKey).tafsir ?: return@withContext null
+            val clean = cleanHtml(dto.text)
+            if (clean.isBlank()) return@withContext null
+            val res = AyahTafsir(
+                verseKey = verseKey,
+                resourceName = dto.resourceName ?: "Tafsir",
+                text = clean
+            )
+            try { file.writeText(gson.toJson(res)) } catch (_: Exception) {}
+            res
+        } catch (_: Exception) {
+            null
+        }
+    }
+
+    suspend fun searchVerses(query: String): List<SearchResult> = withContext(Dispatchers.IO) {
+        if (query.isBlank() || settings.offlineMode) return@withContext emptyList()
+        return@withContext try {
+            val resp = ApiFactory.quran.search(query.trim())
+            resp.search?.results.orEmpty().mapNotNull { r ->
+                val key = r.verseKey ?: return@mapNotNull null
+                val parts = key.split(":")
+                val s = parts.getOrNull(0)?.toIntOrNull() ?: return@mapNotNull null
+                val a = parts.getOrNull(1)?.toIntOrNull() ?: return@mapNotNull null
+                val tr = cleanTranslation(r.translations?.firstOrNull()?.text)
+                SearchResult(
+                    verseKey = key,
+                    surah = s,
+                    ayah = a,
+                    arabicText = cleanHtml(r.text),
+                    translationText = tr
+                )
+            }
+        } catch (_: Exception) {
+            emptyList()
+        }
+    }
+
+    /**
+     * Loads a single page (1..604) of the Madinah Mushaf 1441H, caching locally for offline reading.
+     */
+    suspend fun mushafPage(pageNumber: Int): List<Ayah> = withContext(Dispatchers.IO) {
+        val page = pageNumber.coerceIn(1, 604)
+        val file = File(qfCacheDir, "mushaf1441_page_$page.json")
+        if (file.exists()) {
+            try {
+                val cached = gson.fromJson(file.readText(), Array<Ayah>::class.java).toList()
+                if (cached.isNotEmpty()) return@withContext cached
+            } catch (_: Exception) {}
+        }
+        requireOnline()
+        val resp = ApiFactory.quran.versesByPage(page)
+        val list = resp.verses.mapNotNull { v ->
+            val keyParts = (v.verseKey ?: "").split(":")
+            val surahNo = keyParts.getOrNull(0)?.toIntOrNull() ?: 1
+            val ayahNo = keyParts.getOrNull(1)?.toIntOrNull() ?: v.verseNumber
+            val arabic = v.textUthmani ?: ""
+            if (arabic.isBlank()) null else Ayah(surahNo, ayahNo, arabic, "")
+        }
+        if (list.isNotEmpty()) {
+            try { file.writeText(gson.toJson(list)) } catch (_: Exception) {}
+        }
+        list
+    }
+
+    fun standardJuzs(): List<JuzInfo> = listOf(
+        JuzInfo(1, 1, 1, 148), JuzInfo(2, 2, 142, 111), JuzInfo(3, 2, 253, 126),
+        JuzInfo(4, 3, 93, 131), JuzInfo(5, 4, 24, 124), JuzInfo(6, 4, 148, 110),
+        JuzInfo(7, 5, 82, 149), JuzInfo(8, 6, 111, 142), JuzInfo(9, 7, 88, 159),
+        JuzInfo(10, 8, 41, 127), JuzInfo(11, 9, 93, 151), JuzInfo(12, 11, 6, 170),
+        JuzInfo(13, 12, 53, 154), JuzInfo(14, 15, 1, 227), JuzInfo(15, 17, 1, 185),
+        JuzInfo(16, 18, 75, 269), JuzInfo(17, 21, 1, 190), JuzInfo(18, 23, 1, 202),
+        JuzInfo(19, 25, 21, 339), JuzInfo(20, 27, 56, 171), JuzInfo(21, 29, 46, 178),
+        JuzInfo(22, 33, 31, 169), JuzInfo(23, 36, 28, 357), JuzInfo(24, 39, 32, 175),
+        JuzInfo(25, 41, 47, 246), JuzInfo(26, 46, 1, 195), JuzInfo(27, 51, 31, 399),
+        JuzInfo(28, 58, 1, 137), JuzInfo(29, 67, 1, 431), JuzInfo(30, 78, 1, 564)
+    )
 
     /**
      * Retrieves chapter revelation context, historical background, themes and summary
@@ -363,14 +557,14 @@ class QuranRepository(context: Context) {
         val allSurahs = (1..114).toSet()
         return listOf(
             Reciter(
-                id = 118,
+                id = 123,
                 name = "Mishary Rashid Alafasy",
-                moshafs = listOf(Moshaf(118, "Hafs A'n Assem", "https://server8.mp3quran.net/afs/", allSurahs))
+                moshafs = listOf(Moshaf(123, "Hafs A'n Assem", "https://cdn.mp3quran.net/audio/mishary-alafasy/r1/", allSurahs))
             ),
             Reciter(
                 id = 54,
                 name = "Abdul Rahman Al-Sudais",
-                moshafs = listOf(Moshaf(54, "Hafs A'n Assem", "https://server11.mp3quran.net/sds/", allSurahs))
+                moshafs = listOf(Moshaf(54, "Hafs A'n Assem", "https://cdn.mp3quran.net/audio/abdulrahman-sudais/r1/", allSurahs))
             ),
             Reciter(
                 id = 51,
@@ -378,14 +572,14 @@ class QuranRepository(context: Context) {
                 moshafs = listOf(Moshaf(51, "Hafs A'n Assem", "https://server7.mp3quran.net/shur/", allSurahs))
             ),
             Reciter(
-                id = 91,
+                id = 118,
                 name = "Mahmoud Khalil Al-Husary",
-                moshafs = listOf(Moshaf(91, "Hafs A'n Assem", "https://server13.mp3quran.net/husr/", allSurahs))
+                moshafs = listOf(Moshaf(118, "Hafs A'n Assem", "https://cdn.mp3quran.net/audio/mahmoud-husary/r1/", allSurahs))
             ),
             Reciter(
                 id = 1,
                 name = "Abdul Basit Abdul Samad",
-                moshafs = listOf(Moshaf(1, "Hafs A'n Assem - Murattal", "https://server7.mp3quran.net/basit/", allSurahs))
+                moshafs = listOf(Moshaf(51, "Hafs A'n Assem - Murattal", "https://cdn.mp3quran.net/audio/abdulbasit-abdulsamad/r1/", allSurahs))
             ),
             Reciter(
                 id = 37,
@@ -458,9 +652,94 @@ class QuranRepository(context: Context) {
         } else {
             emptyList()
         }
-        val combined = custom + apiList + way2QuranList
+        val quaCatalog = quaStore.getCatalog()
+        val timingIds = loadTimingReadIds()
+        val taggedApiList = apiList.map { r ->
+            r.copy(moshafs = r.moshafs.map { m ->
+                val matchedSlug = quaStore.findSlugForMoshaf(m)
+                val isLive = m.id in timingIds.first ||
+                    normalizeUrl(m.server) in timingIds.second ||
+                    matchedSlug != null
+                m.copy(
+                    hasLiveSync = isLive,
+                    hasWordSync = matchedSlug != null,
+                    quaSlug = matchedSlug
+                )
+            })
+        }
+        val taggedWay2List = way2QuranList.map { r ->
+            r.copy(moshafs = r.moshafs.map { m ->
+                val matchedSlug = quaStore.findSlugForMoshaf(m)
+                if (matchedSlug != null) {
+                    m.copy(hasLiveSync = true, hasWordSync = true, quaSlug = matchedSlug)
+                } else m
+            })
+        }
+        val existingReciterKeys = (custom + taggedApiList + taggedWay2List)
+            .map { normalizeReciterName(it.name) }
+            .toHashSet()
+        val quaExtraReciters = quaCatalog
+            .filter { q ->
+                val name = q.nameEn?.takeIf { it.isNotBlank() } ?: q.nameAr ?: ""
+                name.isNotBlank() && !existingReciterKeys.contains(normalizeReciterName(name))
+            }
+            .groupBy { normalizeReciterName(it.nameEn?.takeIf { n -> n.isNotBlank() } ?: it.nameAr ?: it.slug) }
+            .mapNotNull { (_, variants) ->
+                val first = variants.firstOrNull() ?: return@mapNotNull null
+                val displayName = first.nameEn?.takeIf { it.isNotBlank() } ?: first.nameAr ?: return@mapNotNull null
+                val rId = 3_000_000 + kotlin.math.abs(first.slug.hashCode() % 900_000)
+                val moshafs = variants.map { v ->
+                    val mId = 3_000_000 + kotlin.math.abs(v.slug.hashCode() % 900_000)
+                    val riw = (v.riwayah ?: "hafs").replace("_", " ").replaceFirstChar { it.uppercase() }
+                    val sty = (v.style ?: "murattal").replaceFirstChar { it.uppercase() }
+                    val ch = (v.channel ?: "qua").uppercase()
+                    val verifiedTag = if (v.quality.equals("verified", ignoreCase = true)) "✓ " else ""
+                    val surahs = v.audio?.chapterUrls?.keys?.mapNotNull { it.toIntOrNull() }?.toSet()
+                        ?: (1..114).toSet()
+                    Moshaf(
+                        id = mId,
+                        name = "$verifiedTag$riw • $sty ($ch)",
+                        server = "qua://${v.slug}",
+                        surahList = surahs,
+                        hasLiveSync = true,
+                        hasWordSync = true,
+                        quaSlug = v.slug
+                    )
+                }
+                Reciter(
+                    id = rId,
+                    name = displayName,
+                    moshafs = moshafs,
+                    source = "QUA"
+                )
+            }
+        val combined = custom + taggedApiList + taggedWay2List + quaExtraReciters
         recitersCache = combined
         combined
+    }
+
+    private suspend fun loadTimingReadIds(): Pair<Set<Int>, Set<String>> {
+        val cacheFile = File(appContext.filesDir, "timing_reads.json")
+        val reads: List<TimingReadDto> = if (!settings.offlineMode && settings.apiMp3QuranEnabled) {
+            try {
+                val r = timingReadsCache ?: ApiFactory.mp3Quran.timingReads().also { timingReadsCache = it }
+                if (r.isNotEmpty()) {
+                    try { cacheFile.writeText(gson.toJson(r)) } catch (_: Exception) {}
+                }
+                r
+            } catch (_: Exception) {
+                if (cacheFile.exists()) {
+                    try { gson.fromJson(cacheFile.readText(), Array<TimingReadDto>::class.java).toList() } catch (_: Exception) { emptyList() }
+                } else emptyList()
+            }
+        } else if (cacheFile.exists()) {
+            try { gson.fromJson(cacheFile.readText(), Array<TimingReadDto>::class.java).toList() } catch (_: Exception) { emptyList() }
+        } else {
+            emptyList()
+        }
+        val ids = reads.map { it.id }.toSet()
+        val urls = reads.mapNotNull { it.folderUrl?.let(::normalizeUrl) }.filter { it.isNotBlank() }.toSet()
+        return ids to urls
     }
 
     private fun normalizeReciterName(name: String): String =
@@ -598,6 +877,10 @@ class QuranRepository(context: Context) {
         if (local.exists()) return@withContext local.toURI().toString()
 
         if (!settings.offlineMode) {
+            if (m.server.startsWith("qua://")) {
+                val qSlug = m.server.removePrefix("qua://").trim('/')
+                quaStore.resolveChapterUrl(qSlug, surah)?.let { return@withContext it }
+            }
             val way2Pair = extractWay2QuranSlugs(m.server)
             if (way2Pair != null) {
                 try {
@@ -753,6 +1036,8 @@ class QuranRepository(context: Context) {
             try {
                 ayahs(surahNum)
                 apiTimings(surahNum, moshaf)
+                tajweedAyahs(surahNum)
+                wordSegments(surahNum, moshaf)
             } catch (_: Exception) {}
 
             val overallPct = ((index + 1) * 100) / total
@@ -809,11 +1094,13 @@ class QuranRepository(context: Context) {
                 }
             }
             if (!tmp.renameTo(out)) throw IOException("Could not save file")
-            // Make sure the text and sync timestamps are available offline too.
+            // Make sure the text, Tajweed, and sync timestamps are available offline too.
             try {
                 surahs()
                 ayahs(surah)
                 apiTimings(surah, m)
+                tajweedAyahs(surah)
+                wordSegments(surah, m)
             } catch (_: Exception) {
             }
             out
@@ -846,6 +1133,19 @@ class QuranRepository(context: Context) {
             readCache()?.let { if (it.isNotEmpty()) return@withContext it }
 
             try {
+                // 0. Check QUA v5.2.0 exact per-recitation timestamps first
+                val quaSlug = quaStore.findSlugForMoshaf(moshaf)
+                if (quaSlug != null) {
+                    val quaTimings = quaStore.loadSurahTimingsAndWords(quaSlug, surah)?.first
+                    if (!quaTimings.isNullOrEmpty()) {
+                        try {
+                            cacheFile.parentFile?.mkdirs()
+                            cacheFile.writeText(gson.toJson(quaTimings))
+                        } catch (_: Exception) {}
+                        return@withContext quaTimings
+                    }
+                }
+
                 // 1. Check Way2Quran timingsUrl if this is a Way2Quran recording
                 val way2Pair = extractWay2QuranSlugs(moshaf.server)
                 if (way2Pair != null) {

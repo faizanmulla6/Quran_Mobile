@@ -77,18 +77,20 @@
                 app:tint="@color/gold" />
         </LinearLayout>
 
-        <!-- Search Bar -->
-        <androidx.cardview.widget.CardView
+        <!-- Search Bar (Material 3 Pill) -->
+        <com.google.android.material.card.MaterialCardView
             android:id="@+id/searchCard"
             android:layout_width="match_parent"
-            android:layout_height="44dp"
+            android:layout_height="46dp"
             android:layout_marginStart="14dp"
             android:layout_marginEnd="14dp"
             android:layout_marginTop="8dp"
             android:layout_marginBottom="6dp"
             app:cardBackgroundColor="@color/bg_surface"
-            app:cardCornerRadius="22dp"
-            app:cardElevation="1dp">
+            app:cardCornerRadius="23dp"
+            app:cardElevation="1dp"
+            app:strokeColor="#22FFFFFF"
+            app:strokeWidth="1dp">
 
             <LinearLayout
                 android:layout_width="match_parent"
@@ -129,7 +131,7 @@
                     android:visibility="gone"
                     app:tint="@color/text_secondary" />
             </LinearLayout>
-        </androidx.cardview.widget.CardView>
+        </com.google.android.material.card.MaterialCardView>
 
         <!-- Content Area with FrameLayout switching tabs -->
         <FrameLayout
@@ -197,15 +199,57 @@
                             android:text="Downloaded"
                             android:textColor="@color/text_primary"
                             app:chipBackgroundColor="@color/bg_surface" />
+
+                        <com.google.android.material.chip.Chip
+                            android:id="@+id/chipMushaf1441"
+                            style="@style/Widget.MaterialComponents.Chip.Action"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="📜 Mushaf 1441"
+                            android:textColor="@color/gold_bright"
+                            app:chipBackgroundColor="@color/bg_surface" />
+
+                        <com.google.android.material.chip.Chip
+                            android:id="@+id/chipBrowseJuz"
+                            style="@style/Widget.MaterialComponents.Chip.Action"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="📖 Juz 1–30"
+                            android:textColor="@color/gold_bright"
+                            app:chipBackgroundColor="@color/bg_surface" />
+
+                        <com.google.android.material.chip.Chip
+                            android:id="@+id/chipSearchVerses"
+                            style="@style/Widget.MaterialComponents.Chip.Action"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="🔍 Search Verses"
+                            android:textColor="@color/gold"
+                            app:chipBackgroundColor="@color/bg_surface" />
+
+                        <com.google.android.material.chip.Chip
+                            android:id="@+id/chipQuickKursi"
+                            style="@style/Widget.MaterialComponents.Chip.Action"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="Ayatul Kursi"
+                            android:textColor="@color/text_secondary"
+                            app:chipBackgroundColor="@color/bg_surface" />
                     </com.google.android.material.chip.ChipGroup>
                 </HorizontalScrollView>
 
-                <androidx.recyclerview.widget.RecyclerView
-                    android:id="@+id/recyclerSurahs"
+                <androidx.swiperefreshlayout.widget.SwipeRefreshLayout
+                    android:id="@+id/swipeRefreshSurahs"
                     android:layout_width="match_parent"
-                    android:layout_height="match_parent"
-                    android:clipToPadding="false"
-                    android:paddingBottom="72dp" />
+                    android:layout_height="match_parent">
+
+                    <androidx.recyclerview.widget.RecyclerView
+                        android:id="@+id/recyclerSurahs"
+                        android:layout_width="match_parent"
+                        android:layout_height="match_parent"
+                        android:clipToPadding="false"
+                        android:paddingBottom="72dp" />
+                </androidx.swiperefreshlayout.widget.SwipeRefreshLayout>
             </LinearLayout>
 
             <!-- 2. RECITERS TAB CONTAINER -->
@@ -266,6 +310,15 @@
                                 app:chipBackgroundColor="@color/bg_surface" />
 
                             <com.google.android.material.chip.Chip
+                                android:id="@+id/chipReciterWordSync"
+                                style="@style/Widget.MaterialComponents.Chip.Choice"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="✨ Word Sync"
+                                android:textColor="@color/text_primary"
+                                app:chipBackgroundColor="@color/bg_surface" />
+
+                            <com.google.android.material.chip.Chip
                                 android:id="@+id/chipReciterCustom"
                                 style="@style/Widget.MaterialComponents.Chip.Choice"
                                 android:layout_width="wrap_content"
@@ -286,12 +339,51 @@
                         app:tint="@color/gold" />
                 </LinearLayout>
 
-                <androidx.recyclerview.widget.RecyclerView
-                    android:id="@+id/recyclerReciters"
+                <com.facebook.shimmer.ShimmerFrameLayout
+                    android:id="@+id/shimmerReciters"
                     android:layout_width="match_parent"
-                    android:layout_height="match_parent"
-                    android:clipToPadding="false"
-                    android:paddingBottom="72dp" />
+                    android:layout_height="wrap_content"
+                    android:visibility="gone"
+                    app:shimmer_auto_start="true"
+                    app:shimmer_duration="1100">
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical"
+                        android:padding="12dp">
+
+                        <View
+                            android:layout_width="match_parent"
+                            android:layout_height="76dp"
+                            android:layout_marginBottom="10dp"
+                            android:background="@drawable/bg_badge" />
+
+                        <View
+                            android:layout_width="match_parent"
+                            android:layout_height="76dp"
+                            android:layout_marginBottom="10dp"
+                            android:background="@drawable/bg_badge" />
+
+                        <View
+                            android:layout_width="match_parent"
+                            android:layout_height="76dp"
+                            android:background="@drawable/bg_badge" />
+                    </LinearLayout>
+                </com.facebook.shimmer.ShimmerFrameLayout>
+
+                <androidx.swiperefreshlayout.widget.SwipeRefreshLayout
+                    android:id="@+id/swipeRefreshReciters"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent">
+
+                    <androidx.recyclerview.widget.RecyclerView
+                        android:id="@+id/recyclerReciters"
+                        android:layout_width="match_parent"
+                        android:layout_height="match_parent"
+                        android:clipToPadding="false"
+                        android:paddingBottom="72dp" />
+                </androidx.swiperefreshlayout.widget.SwipeRefreshLayout>
             </LinearLayout>
 
             <!-- 3. SAVED (BOOKMARKS & HISTORY) CONTAINER -->
@@ -663,6 +755,26 @@
                         android:textColor="@color/text_primary"
                         app:strokeColor="@color/card_stroke" />
 
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btnSelectTafsir"
+                        style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="Tafsir: Ibn Kathir (English)"
+                        android:textAlignment="viewStart"
+                        android:textColor="@color/text_primary"
+                        app:strokeColor="@color/card_stroke" />
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btnQuranIdSync"
+                        style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="Quran.com Cloud Sync (Quran ID)"
+                        android:textAlignment="viewStart"
+                        android:textColor="@color/gold"
+                        app:strokeColor="@color/card_stroke" />
+
                     <!-- Word-by-Word Switch -->
                     <com.google.android.material.switchmaterial.SwitchMaterial
                         android:id="@+id/switchWordByWord"
@@ -670,6 +782,26 @@
                         android:layout_height="wrap_content"
                         android:layout_marginTop="4dp"
                         android:text="Word-by-Word Translation (Quran Foundation)"
+                        android:textColor="@color/text_primary" />
+
+                    <!-- Colored Tajweed Switch -->
+                    <com.google.android.material.switchmaterial.SwitchMaterial
+                        android:id="@+id/switchTajweed"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="4dp"
+                        android:checked="true"
+                        android:text="Colored Tajweed Rules (Ghunnah, Qalqalah, Madd)"
+                        android:textColor="@color/text_primary" />
+
+                    <!-- Karaoke Word Sync Switch -->
+                    <com.google.android.material.switchmaterial.SwitchMaterial
+                        android:id="@+id/switchWordSync"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="4dp"
+                        android:checked="true"
+                        android:text="Karaoke Word-by-Word Highlight"
                         android:textColor="@color/text_primary" />
 
                     <!-- Auto-scroll Switch -->
@@ -701,6 +833,17 @@
                         android:checked="false"
                         android:text="Battery Saver (Background Voice-Only)"
                         android:textColor="@color/gold_bright" />
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btnCarSettings"
+                        style="@style/Widget.Material3.Button.OutlinedButton"
+                        android:layout_width="match_parent"
+                        android:layout_height="48dp"
+                        android:layout_marginTop="12dp"
+                        android:text="🚗 Car Stereo Settings (Translation, Tajweed, Sync)"
+                        android:textColor="@color/gold_bright"
+                        app:cornerRadius="14dp"
+                        app:strokeColor="@color/gold" />
                 </LinearLayout>
             </ScrollView>
         </FrameLayout>
@@ -710,12 +853,13 @@
             android:id="@+id/miniPlayer"
             layout="@layout/layout_mini_player" />
 
-        <!-- Bottom Navigation Bar -->
+        <!-- Bottom Navigation Bar (Material 3) -->
         <com.google.android.material.bottomnavigation.BottomNavigationView
             android:id="@+id/bottomNav"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:background="@color/nav_bar_bg"
+            app:itemActiveIndicatorStyle="@style/Widget.Material3.BottomNavigationView.ActiveIndicator"
             app:itemIconTint="@color/gold"
             app:itemTextColor="@color/text_primary"
             app:labelVisibilityMode="labeled"

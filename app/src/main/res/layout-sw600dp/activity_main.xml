@@ -76,18 +76,20 @@
                 app:tint="@color/gold" />
         </LinearLayout>
 
-        <!-- Search Bar -->
-        <androidx.cardview.widget.CardView
+        <!-- Search Bar (Material 3 Pill) -->
+        <com.google.android.material.card.MaterialCardView
             android:id="@+id/searchCard"
             android:layout_width="match_parent"
-            android:layout_height="44dp"
+            android:layout_height="46dp"
             android:layout_marginStart="14dp"
             android:layout_marginEnd="14dp"
             android:layout_marginTop="6dp"
             android:layout_marginBottom="6dp"
             app:cardBackgroundColor="@color/bg_card"
-            app:cardCornerRadius="22dp"
-            app:cardElevation="1dp">
+            app:cardCornerRadius="23dp"
+            app:cardElevation="1dp"
+            app:strokeColor="#22FFFFFF"
+            app:strokeWidth="1dp">
 
             <LinearLayout
                 android:layout_width="match_parent"
@@ -127,7 +129,7 @@
                     android:visibility="gone"
                     app:tint="@color/text_secondary" />
             </LinearLayout>
-        </androidx.cardview.widget.CardView>
+        </com.google.android.material.card.MaterialCardView>
 
         <!-- Master Tabs Content -->
         <FrameLayout
@@ -192,6 +194,42 @@
                             android:text="Downloaded"
                             android:textColor="@color/text_primary"
                             app:chipBackgroundColor="@color/bg_card" />
+
+                        <com.google.android.material.chip.Chip
+                            android:id="@+id/chipMushaf1441"
+                            style="@style/Widget.MaterialComponents.Chip.Action"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="📜 Mushaf 1441"
+                            android:textColor="@color/gold_bright"
+                            app:chipBackgroundColor="@color/bg_card" />
+
+                        <com.google.android.material.chip.Chip
+                            android:id="@+id/chipBrowseJuz"
+                            style="@style/Widget.MaterialComponents.Chip.Action"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="📖 Juz 1–30"
+                            android:textColor="@color/gold_bright"
+                            app:chipBackgroundColor="@color/bg_card" />
+
+                        <com.google.android.material.chip.Chip
+                            android:id="@+id/chipSearchVerses"
+                            style="@style/Widget.MaterialComponents.Chip.Action"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="🔍 Search Verses"
+                            android:textColor="@color/gold"
+                            app:chipBackgroundColor="@color/bg_card" />
+
+                        <com.google.android.material.chip.Chip
+                            android:id="@+id/chipQuickKursi"
+                            style="@style/Widget.MaterialComponents.Chip.Action"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="Ayatul Kursi"
+                            android:textColor="@color/text_secondary"
+                            app:chipBackgroundColor="@color/bg_card" />
                     </com.google.android.material.chip.ChipGroup>
                 </HorizontalScrollView>
 
@@ -254,6 +292,15 @@
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:text="Downloaded"
+                                android:textColor="@color/text_primary"
+                                app:chipBackgroundColor="@color/bg_card" />
+
+                            <com.google.android.material.chip.Chip
+                                android:id="@+id/chipReciterWordSync"
+                                style="@style/Widget.MaterialComponents.Chip.Choice"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="✨ Word Sync"
                                 android:textColor="@color/text_primary"
                                 app:chipBackgroundColor="@color/bg_card" />
 
@@ -539,11 +586,47 @@
                         android:textColor="@color/text_primary"
                         app:strokeColor="@color/card_stroke" />
 
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btnSelectTafsir"
+                        style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="Tafsir: Ibn Kathir (English)"
+                        android:textAlignment="viewStart"
+                        android:textColor="@color/text_primary"
+                        app:strokeColor="@color/card_stroke" />
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btnQuranIdSync"
+                        style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="Quran.com Cloud Sync (Quran ID)"
+                        android:textAlignment="viewStart"
+                        android:textColor="@color/gold"
+                        app:strokeColor="@color/card_stroke" />
+
                     <com.google.android.material.switchmaterial.SwitchMaterial
                         android:id="@+id/switchWordByWord"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:text="Word-by-Word"
+                        android:textColor="@color/text_primary" />
+
+                    <com.google.android.material.switchmaterial.SwitchMaterial
+                        android:id="@+id/switchTajweed"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:checked="true"
+                        android:text="Colored Tajweed"
+                        android:textColor="@color/text_primary" />
+
+                    <com.google.android.material.switchmaterial.SwitchMaterial
+                        android:id="@+id/switchWordSync"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:checked="true"
+                        android:text="Karaoke Word Sync"
                         android:textColor="@color/text_primary" />
 
                     <com.google.android.material.switchmaterial.SwitchMaterial
@@ -569,6 +652,17 @@
                         android:checked="false"
                         android:text="Battery Saver (Voice-Only)"
                         android:textColor="@color/gold_bright" />
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btnCarSettings"
+                        style="@style/Widget.Material3.Button.OutlinedButton"
+                        android:layout_width="match_parent"
+                        android:layout_height="48dp"
+                        android:layout_marginTop="12dp"
+                        android:text="🚗 Car Stereo Settings"
+                        android:textColor="@color/gold_bright"
+                        app:cornerRadius="14dp"
+                        app:strokeColor="@color/gold" />
                 </LinearLayout>
             </ScrollView>
         </FrameLayout>

@@ -46,7 +46,7 @@
             android:layout_height="44dp"
             android:background="?attr/selectableItemBackgroundBorderless"
             android:contentDescription="Back"
-            android:src="@drawable/ic_skip_previous"
+            android:src="@drawable/ic_arrow_back"
             app:tint="@color/text_primary" />
 
         <LinearLayout
@@ -87,6 +87,16 @@
             android:contentDescription="@string/surah_info"
             android:src="@drawable/ic_info"
             app:tint="@color/gold" />
+
+        <!-- Tafsir Button -->
+        <ImageButton
+            android:id="@+id/btnTafsirPlayer"
+            android:layout_width="40dp"
+            android:layout_height="40dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="Read Tafsir"
+            android:src="@drawable/ic_nav_saved"
+            app:tint="@color/gold_bright" />
 
         <!-- Word-by-Word Toggle -->
         <ImageButton

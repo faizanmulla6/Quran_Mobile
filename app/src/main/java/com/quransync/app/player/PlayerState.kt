@@ -12,6 +12,7 @@ data class PlayerState(
     val isBuffering: Boolean = false,
     val surah: Surah? = null,
     val currentAyah: Int = 1,
+    val currentWordIndex: Int = -1,
     val reciter: Reciter? = null,
     val moshaf: Moshaf? = null,
     val ayahs: List<Ayah> = emptyList(),

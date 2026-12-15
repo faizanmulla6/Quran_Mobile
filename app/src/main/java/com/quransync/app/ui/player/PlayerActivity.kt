@@ -1,6 +1,7 @@
 package com.quransync.app.ui.player
 
 import android.content.Intent
+import android.media.MediaPlayer
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
@@ -47,6 +48,8 @@ class PlayerActivity : AppCompatActivity() {
     private var lastScrolledAyah = -1
     private var bookmarkedAyahs: Set<Int> = emptySet()
     private var wordsMap: Map<Int, List<AyahWord>> = emptyMap()
+    private var tajweedMap: Map<Int, String> = emptyMap()
+    private var wordMediaPlayer: MediaPlayer? = null
 
     private val handler = Handler(Looper.getMainLooper())
     private val hideHudRunnable = Runnable { b.hudOverlay.visibility = View.GONE }
@@ -92,17 +95,20 @@ class PlayerActivity : AppCompatActivity() {
                 if (isFullscreen) showHudTemporarily()
             },
             onLongClick = { ayah ->
-                toggleBookmark(ayah.number)
+                showAyahActionsDialog(ayah.number)
             }
         ).apply {
             arabicFontSizeSp = settings.arabicFontSize
             translationFontSizeSp = settings.translationFontSize
             showTranslation = settings.showTranslation
             showWordByWord = settings.showWordByWord
+            showTajweed = settings.showTajweed
+            isLightTheme = AppUiTheme.fromKey(settings.appTheme).resolveColors(this@PlayerActivity, settings.darkMode).isLight
             arabicTypeface = QuranFontHelper.getTypeface(this@PlayerActivity, settings.quranScriptFont)
         }
 
         b.recyclerAyahs.layoutManager = LinearLayoutManager(this)
+        (b.recyclerAyahs.itemAnimator as? androidx.recyclerview.widget.SimpleItemAnimator)?.supportsChangeAnimations = false
         b.recyclerAyahs.adapter = adapter
     }
 
@@ -169,6 +175,10 @@ class PlayerActivity : AppCompatActivity() {
 
         b.btnSurahInfo.setOnClickListener {
             showSurahInfoModal()
+        }
+
+        b.btnTafsirPlayer.setOnClickListener {
+            showTafsirDialog(playerManager.state.value.currentAyah)
         }
 
         b.btnBackgroundTheme.setOnClickListener {
@@ -284,11 +294,13 @@ class PlayerActivity : AppCompatActivity() {
             lifecycleScope.launch {
                 bookmarkedAyahs = repo.bookmarkedAyahs(surah.number)
                 wordsMap = repo.words(surah.number)
-                adapter.submit(state.ayahs, state.currentAyah, bookmarkedAyahs, wordsMap)
+                tajweedMap = if (settings.showTajweed) repo.tajweedAyahs(surah.number) else emptyMap()
+                adapter.submit(state.ayahs, state.currentAyah, bookmarkedAyahs, wordsMap, tajweedMap)
                 updateBookmarkButton(state.currentAyah)
             }
         } else {
             adapter.updateCurrentAyah(state.currentAyah)
+            adapter.updateWordHighlight(state.currentAyah, state.currentWordIndex)
             updateBookmarkButton(state.currentAyah)
         }
 
@@ -307,17 +319,33 @@ class PlayerActivity : AppCompatActivity() {
     private fun applyAppChromeTheme() {
         val c = AppUiTheme.fromKey(settings.appTheme).resolveColors(this, settings.darkMode)
         b.playerTopBar.setBackgroundColor(c.surface)
-        b.playerBottomControls.setBackgroundColor(c.surface)
-        b.playerSurahTitle.setTextColor(c.accent)
+        val bottomBg = c.surface
+        b.playerBottomControls.setBackgroundColor(bottomBg)
+        b.playerSurahTitle.setTextColor(if (c.isLight) c.textPrimary else c.accent)
+        b.playerReciterSubtitle.setTextColor(c.textSecondary)
+        b.btnBack.setColorFilter(c.textPrimary)
+        b.btnBookmarkAyah.setColorFilter(c.accent)
+        b.btnCarModePlayer.setColorFilter(c.accent)
+        b.btnFullscreen.setColorFilter(c.textPrimary)
+        b.btnPrevAyah.setColorFilter(c.textPrimary)
+        b.btnNextAyah.setColorFilter(c.textPrimary)
+        b.btnPlaybackSpeed.setTextColor(c.textPrimary)
+        b.textTimeCurrent.setTextColor(c.textSecondary)
+        b.textTimeTotal.setTextColor(c.textSecondary)
         window.statusBarColor = c.surface
-        window.navigationBarColor = c.surface
+        window.navigationBarColor = bottomBg
+        androidx.core.view.WindowCompat.getInsetsController(window, window.decorView).apply {
+            isAppearanceLightStatusBars = c.isLight
+            isAppearanceLightNavigationBars = c.isLight
+        }
 
         val bgTheme = QuranBackgroundHelper.getTheme(settings.backgroundTheme)
         if (bgTheme.drawableRes == null) {
             b.playerRootLayout.setBackgroundColor(c.bg)
         }
-        adapter.themeCardColor = (c.card and 0x00FFFFFF) or 0xD9000000.toInt()
-        adapter.themeCardElevatedColor = (c.cardElevated and 0x00FFFFFF) or 0xEB000000.toInt()
+        adapter.themeCardColor = if (bgTheme.drawableRes == null) c.card else (c.card and 0x00FFFFFF) or 0xD9000000.toInt()
+        adapter.themeCardElevatedColor = if (bgTheme.drawableRes == null) c.cardElevated else (c.cardElevated and 0x00FFFFFF) or 0xEB000000.toInt()
+        adapter.isLightTheme = c.isLight
         adapter.themeAccentColor = c.accent
         adapter.themeTextPrimary = if (bgTheme.drawableRes != null && bgTheme.isLight) bgTheme.textColorPrimary else c.textPrimary
         adapter.themeTextSecondary = if (bgTheme.drawableRes != null && bgTheme.isLight) bgTheme.textColorSecondary else c.textSecondary
@@ -443,6 +471,89 @@ class PlayerActivity : AppCompatActivity() {
     override fun onDestroy() {
         super.onDestroy()
         handler.removeCallbacks(hideHudRunnable)
+        wordMediaPlayer?.release()
+        wordMediaPlayer = null
+    }
+
+    private fun showAyahActionsDialog(ayahNumber: Int) {
+        val actions = arrayOf(
+            "📖 Read Tafsir (Ayah $ayahNumber)",
+            "🔊 Word-by-Word Pronunciation Audio",
+            "🔖 Toggle Bookmark",
+            "▶ Play from Ayah $ayahNumber"
+        )
+        AlertDialog.Builder(this)
+            .setTitle("Ayah $ayahNumber Options")
+            .setItems(actions) { _, which ->
+                when (which) {
+                    0 -> showTafsirDialog(ayahNumber)
+                    1 -> showWordByWordAudioDialog(ayahNumber)
+                    2 -> toggleBookmark(ayahNumber)
+                    3 -> playerManager.seekToAyah(ayahNumber)
+                }
+            }
+            .setNegativeButton("Close", null)
+            .show()
+    }
+
+    private fun showTafsirDialog(ayahNumber: Int) {
+        val s = playerManager.state.value.surah ?: return
+        Toast.makeText(this, "Loading Tafsir for ${s.number}:$ayahNumber…", Toast.LENGTH_SHORT).show()
+        lifecycleScope.launch {
+            val tafsir = repo.tafsir(s.number, ayahNumber)
+            val title = tafsir?.let { "${it.resourceName} (${it.verseKey})" }
+                ?: "Tafsir (${s.number}:$ayahNumber)"
+            val body = tafsir?.text ?: "Tafsir is unavailable offline or for this verse."
+            AlertDialog.Builder(this@PlayerActivity)
+                .setTitle(title)
+                .setMessage(body)
+                .setPositiveButton("Close", null)
+                .show()
+        }
+    }
+
+    private fun showWordByWordAudioDialog(ayahNumber: Int) {
+        val words = wordsMap[ayahNumber]
+        if (words.isNullOrEmpty()) {
+            Toast.makeText(this, "Word-by-word data not available for this verse yet.", Toast.LENGTH_SHORT).show()
+            return
+        }
+        val labels = words.map { w ->
+            val audioTag = if (!w.audioUrl.isNullOrBlank()) "🔊 " else ""
+            val tr = if (w.transliteration.isNotBlank()) " [${w.transliteration}]" else ""
+            "$audioTag${w.arabic}  —  ${w.translation}$tr"
+        }.toTypedArray()
+
+        AlertDialog.Builder(this)
+            .setTitle("Tap a Word to Hear Pronunciation (Ayah $ayahNumber)")
+            .setItems(labels) { _, which ->
+                val word = words[which]
+                val url = word.audioUrl
+                if (!url.isNullOrBlank()) {
+                    playWordAudio(url)
+                } else {
+                    Toast.makeText(this, "No audio clip for ${word.arabic}", Toast.LENGTH_SHORT).show()
+                }
+            }
+            .setNegativeButton("Close", null)
+            .show()
+    }
+
+    private fun playWordAudio(url: String) {
+        try {
+            wordMediaPlayer?.release()
+            wordMediaPlayer = MediaPlayer().apply {
+                setDataSource(url)
+                setOnPreparedListener { it.start() }
+                setOnCompletionListener {
+                    it.release()
+                    if (wordMediaPlayer === it) wordMediaPlayer = null
+                }
+                prepareAsync()
+            }
+        } catch (e: Exception) {
+            Toast.makeText(this, "Could not play word audio", Toast.LENGTH_SHORT).show()
+        }
     }
 
     private fun showSurahInfoModal() {

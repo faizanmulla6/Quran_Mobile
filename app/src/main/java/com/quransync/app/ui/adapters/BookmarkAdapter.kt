@@ -6,6 +6,7 @@ import androidx.recyclerview.widget.RecyclerView
 import com.quransync.app.databinding.ItemBookmarkBinding
 import com.quransync.core.model.Bookmark
 import com.quransync.core.model.Surah
+import com.quransync.core.ui.ResolvedThemeColors
 
 class BookmarkAdapter(
     private val surahsMap: Map<Int, Surah>,
@@ -14,6 +15,12 @@ class BookmarkAdapter(
 ) : RecyclerView.Adapter<BookmarkAdapter.VH>() {
 
     private var items: List<Bookmark> = emptyList()
+    private var themeColors: ResolvedThemeColors? = null
+
+    fun applyTheme(c: ResolvedThemeColors) {
+        themeColors = c
+        notifyDataSetChanged()
+    }
 
     fun submit(list: List<Bookmark>) {
         items = list
@@ -39,6 +46,12 @@ class BookmarkAdapter(
 
             b.bookmarkTitle.text = "${item.surah}. $sName • Ayah ${item.ayah}"
             b.bookmarkSubtitle.text = if (sAr.isNotBlank()) "سُورَةُ $sAr" else ""
+
+            themeColors?.let { c ->
+                (b.root as? androidx.cardview.widget.CardView)?.setCardBackgroundColor(c.card)
+                b.bookmarkTitle.setTextColor(c.textPrimary)
+                b.bookmarkSubtitle.setTextColor(c.accent)
+            }
 
             b.root.setOnClickListener { onClick(item) }
             b.btnDeleteBookmark.setOnClickListener { onDelete(item) }

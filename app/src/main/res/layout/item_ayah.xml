@@ -69,7 +69,16 @@
         android:textColor="@color/text_primary"
         android:textSize="36sp" />
 
-    <!-- Word-by-Word Breakdown (Optional) -->
+    <!-- Word-by-Word Stacked RTL Grid (Optional) -->
+    <LinearLayout
+        android:id="@+id/wordGridContainer"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:orientation="vertical"
+        android:visibility="gone" />
+
+    <!-- Word-by-Word Breakdown (Optional fallback) -->
     <TextView
         android:id="@+id/textWordByWord"
         android:layout_width="match_parent"

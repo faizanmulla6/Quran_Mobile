@@ -41,7 +41,7 @@ import kotlinx.coroutines.withContext
 class MainActivity : AppCompatActivity() {
 
     enum class SurahFilter { ALL, MAKKI, MADANI, DOWNLOADED }
-    enum class ReciterFilter { ALL, FAVORITES, DOWNLOADED, CUSTOM }
+    enum class ReciterFilter { ALL, FAVORITES, QUA_SYNC, DOWNLOADED, CUSTOM }
 
     private lateinit var b: ActivityMainBinding
     private lateinit var playerManager: QuranPlayerManager
@@ -209,13 +209,28 @@ class MainActivity : AppCompatActivity() {
         b.chipFilterMakki.setOnClickListener { surahFilter = SurahFilter.MAKKI; applyFilters() }
         b.chipFilterMadani.setOnClickListener { surahFilter = SurahFilter.MADANI; applyFilters() }
         b.chipFilterDownloaded.setOnClickListener { surahFilter = SurahFilter.DOWNLOADED; applyFilters() }
+        b.chipMushaf1441.setOnClickListener {
+            startActivity(Intent(this, com.quransync.app.ui.mushaf.MushafActivity::class.java))
+        }
+        b.chipBrowseJuz.setOnClickListener { showJuzPickerDialog() }
+        b.chipSearchVerses.setOnClickListener { showVerseSearchDialog() }
+        b.chipQuickKursi.setOnClickListener {
+            playerManager.playSurah(2, 255)
+            openPlayerScreen()
+        }
 
         b.chipReciterAll.setOnClickListener { reciterFilter = ReciterFilter.ALL; applyFilters() }
         b.chipReciterFav.setOnClickListener { reciterFilter = ReciterFilter.FAVORITES; applyFilters() }
+        b.chipReciterWordSync.setOnClickListener { reciterFilter = ReciterFilter.QUA_SYNC; applyFilters() }
         b.chipReciterDownloaded.setOnClickListener { reciterFilter = ReciterFilter.DOWNLOADED; applyFilters() }
         b.chipReciterCustom.setOnClickListener { reciterFilter = ReciterFilter.CUSTOM; applyFilters() }
 
         b.btnAddCustomReciter.setOnClickListener { showAddCustomReciterDialog() }
+
+        findViewById<androidx.swiperefreshlayout.widget.SwipeRefreshLayout>(R.id.swipeRefreshSurahs)
+            ?.setOnRefreshListener { loadData() }
+        findViewById<androidx.swiperefreshlayout.widget.SwipeRefreshLayout>(R.id.swipeRefreshReciters)
+            ?.setOnRefreshListener { loadData() }
     }
 
     private fun setupMiniPlayer() {
@@ -306,9 +321,24 @@ class MainActivity : AppCompatActivity() {
         b.btnSelectTranslation.text = "Translation: ${translationLabel(settings.translationId)}"
         b.btnSelectTranslation.setOnClickListener { showTranslationPicker() }
 
+        b.btnSelectTafsir.text = "Tafsir: ${tafsirLabel(settings.tafsirId)}"
+        b.btnSelectTafsir.setOnClickListener { showTafsirPicker() }
+
+        b.btnQuranIdSync.setOnClickListener { showQuranIdSyncInfo() }
+
         b.switchWordByWord.isChecked = settings.showWordByWord
         b.switchWordByWord.setOnCheckedChangeListener { _, isChecked ->
             settings.showWordByWord = isChecked
+        }
+
+        b.switchTajweed.isChecked = settings.showTajweed
+        b.switchTajweed.setOnCheckedChangeListener { _, isChecked ->
+            settings.showTajweed = isChecked
+        }
+
+        b.switchWordSync.isChecked = settings.wordByWordSync
+        b.switchWordSync.setOnCheckedChangeListener { _, isChecked ->
+            settings.wordByWordSync = isChecked
         }
 
         b.switchAutoScroll.isChecked = settings.autoScroll
@@ -329,6 +359,10 @@ class MainActivity : AppCompatActivity() {
                 if (isChecked) "Battery Saver ON: Audio-only background playback" else "Battery Saver OFF: Full Mushaf sync",
                 Toast.LENGTH_SHORT
             ).show()
+        }
+
+        b.btnCarSettings.setOnClickListener {
+            startActivity(Intent(this, com.quransync.app.ui.car.CarSettingsActivity::class.java))
         }
 
         b.btnDownloadFullQuran.setOnClickListener { showFullQuranDownloadDialog() }
@@ -367,6 +401,13 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun loadData() {
+        val shimmer = findViewById<com.facebook.shimmer.ShimmerFrameLayout>(R.id.shimmerReciters)
+        val swipeSurahs = findViewById<androidx.swiperefreshlayout.widget.SwipeRefreshLayout>(R.id.swipeRefreshSurahs)
+        val swipeReciters = findViewById<androidx.swiperefreshlayout.widget.SwipeRefreshLayout>(R.id.swipeRefreshReciters)
+        if (allReciters.isEmpty()) {
+            shimmer?.visibility = View.VISIBLE
+            shimmer?.startShimmer()
+        }
         lifecycleScope.launch {
             try {
                 allSurahs = repo.surahs()
@@ -377,6 +418,11 @@ class MainActivity : AppCompatActivity() {
                 refreshRecitersList()
             } catch (e: Exception) {
                 Toast.makeText(this@MainActivity, "Data load note: ${e.message}", Toast.LENGTH_SHORT).show()
+            } finally {
+                shimmer?.stopShimmer()
+                shimmer?.visibility = View.GONE
+                swipeSurahs?.isRefreshing = false
+                swipeReciters?.isRefreshing = false
             }
         }
     }
@@ -425,6 +471,7 @@ class MainActivity : AppCompatActivity() {
         filtered = when (reciterFilter) {
             ReciterFilter.ALL -> filtered
             ReciterFilter.FAVORITES -> filtered.filter { (r, _) -> favs.contains(r.id) }
+            ReciterFilter.QUA_SYNC -> filtered.filter { (_, m) -> m.hasWordSync || !m.quaSlug.isNullOrBlank() }
             ReciterFilter.DOWNLOADED -> filtered.filter { (_, m) -> downloadedMoshafIds.contains(m.id) }
             ReciterFilter.CUSTOM -> filtered.filter { (r, _) -> repo.isCustomReciter(r.id) }
         }
@@ -545,6 +592,122 @@ class MainActivity : AppCompatActivity() {
         else -> "English (Saheeh International)"
     }
 
+    private fun tafsirLabel(id: String): String = when (id) {
+        "160" -> "Ibn Kathir (Urdu)"
+        "16" -> "Tafsir Muyassar (Arabic)"
+        "91" -> "Tafsir Al-Sa'di (Arabic)"
+        "168" -> "Ma'arif al-Qur'an (English)"
+        else -> "Ibn Kathir (English)"
+    }
+
+    private fun showTafsirPicker() {
+        val ids = arrayOf("169", "160", "168", "16", "91")
+        val names = arrayOf(
+            "Ibn Kathir (Abridged) — English",
+            "Tafsir Ibn Kathir — Urdu",
+            "Ma'arif al-Qur'an — English",
+            "Tafsir Muyassar — Arabic",
+            "Tafsir Al-Sa'di — Arabic"
+        )
+        val currentIdx = ids.indexOf(settings.tafsirId).coerceAtLeast(0)
+        AlertDialog.Builder(this)
+            .setTitle("Choose Quran Tafsir")
+            .setSingleChoiceItems(names, currentIdx) { dialog, which ->
+                settings.tafsirId = ids[which]
+                b.btnSelectTafsir.text = "Tafsir: ${tafsirLabel(ids[which])}"
+                dialog.dismiss()
+                Toast.makeText(this, "Selected: ${names[which]}", Toast.LENGTH_SHORT).show()
+            }
+            .setNegativeButton("Cancel", null)
+            .show()
+    }
+
+    private fun showJuzPickerDialog() {
+        val juzList = repo.standardJuzs()
+        val labels = juzList.map { j ->
+            val sName = allSurahs.firstOrNull { it.number == j.startSurah }?.nameEnglish ?: "Surah ${j.startSurah}"
+            "Juz ${j.juzNumber}  •  Starts at $sName (${j.startSurah}:${j.startAyah})"
+        }.toTypedArray()
+
+        AlertDialog.Builder(this)
+            .setTitle("Jump to Juz (1–30)")
+            .setItems(labels) { _, which ->
+                val chosen = juzList[which]
+                playerManager.playSurah(chosen.startSurah, chosen.startAyah)
+                openPlayerScreen()
+            }
+            .setNegativeButton("Close", null)
+            .show()
+    }
+
+    private fun showVerseSearchDialog() {
+        val input = android.widget.EditText(this).apply {
+            hint = "Search Quran text or translation (e.g. mercy, sabr, 2:255)"
+            setText(searchQuery)
+        }
+        val box = android.widget.LinearLayout(this).apply {
+            orientation = android.widget.LinearLayout.VERTICAL
+            setPadding(48, 24, 48, 8)
+            addView(input)
+        }
+        AlertDialog.Builder(this)
+            .setTitle("Search Holy Quran")
+            .setView(box)
+            .setPositiveButton("Search") { _, _ ->
+                val q = input.text.toString().trim()
+                if (q.isNotBlank()) runVerseSearch(q)
+            }
+            .setNegativeButton("Cancel", null)
+            .show()
+    }
+
+    private fun runVerseSearch(query: String) {
+        // Support direct verse key like "2:255"
+        val keyMatch = Regex("^(\\d{1,3}):(\\d{1,3})$").matchEntire(query)
+        if (keyMatch != null) {
+            val s = keyMatch.groupValues[1].toIntOrNull() ?: 1
+            val a = keyMatch.groupValues[2].toIntOrNull() ?: 1
+            if (s in 1..114) {
+                playerManager.playSurah(s, a)
+                openPlayerScreen()
+                return
+            }
+        }
+        Toast.makeText(this, "Searching \"$query\"…", Toast.LENGTH_SHORT).show()
+        lifecycleScope.launch {
+            val results = repo.searchVerses(query)
+            if (results.isEmpty()) {
+                Toast.makeText(this@MainActivity, "No verses found for \"$query\"", Toast.LENGTH_SHORT).show()
+                return@launch
+            }
+            val labels = results.map { r ->
+                val preview = (r.translationText.ifBlank { r.arabicText }).take(110)
+                "${r.verseKey} — $preview"
+            }.toTypedArray()
+            AlertDialog.Builder(this@MainActivity)
+                .setTitle("Search Results (${results.size})")
+                .setItems(labels) { _, which ->
+                    val chosen = results[which]
+                    playerManager.playSurah(chosen.surah, chosen.ayah)
+                    openPlayerScreen()
+                }
+                .setNegativeButton("Close", null)
+                .show()
+        }
+    }
+
+    private fun showQuranIdSyncInfo() {
+        AlertDialog.Builder(this)
+            .setTitle("Quran.com Cloud Sync (Quran ID)")
+            .setMessage(
+                "Content API v4 (Chapters, Verses, Translations, Tafsir, Search, Word-by-Word) is active using your Quran Foundation Client ID.\n\n" +
+                "To enable Quran ID Cloud Sync (syncing Bookmarks, Notes & Reading Streaks with quran.com), register the OAuth2 Redirect URI below in your Quran Foundation Developer Console app:\n\n" +
+                "quransync://oauth2/callback"
+            )
+            .setPositiveButton("OK", null)
+            .show()
+    }
+
     private fun showTranslationPicker() {
         val ids = arrayOf("20", "54", "203")
         val names = arrayOf(
@@ -592,18 +755,88 @@ class MainActivity : AppCompatActivity() {
         b.root.setBackgroundColor(c.bg)
         b.topBar.setBackgroundColor(c.surface)
         b.searchCard.setCardBackgroundColor(c.card)
-        b.bottomNav.setBackgroundColor(c.surface)
+        b.searchEditText.setTextColor(c.textPrimary)
+        b.searchEditText.setHintTextColor(c.textSecondary)
+
+        val navBg = if (c.isLight) c.surface else c.surface
+        b.bottomNav.setBackgroundColor(navBg)
+        val navStates = arrayOf(
+            intArrayOf(android.R.attr.state_checked),
+            intArrayOf(-android.R.attr.state_checked)
+        )
+        val navIconColors = android.content.res.ColorStateList(navStates, intArrayOf(c.accent, c.textSecondary))
+        val navTextColors = android.content.res.ColorStateList(navStates, intArrayOf(c.accent, c.textSecondary))
+        b.bottomNav.itemIconTintList = navIconColors
+        b.bottomNav.itemTextColor = navTextColors
+        b.bottomNav.itemActiveIndicatorColor = android.content.res.ColorStateList.valueOf((c.accent and 0x00FFFFFF) or 0x22000000)
+
         b.miniPlayer.miniPlayerRoot.setCardBackgroundColor(c.cardElevated)
+        b.miniPlayer.miniSurahTitle.setTextColor(c.textPrimary)
+        b.miniPlayer.miniReciterSubtitle.setTextColor(c.textSecondary)
+        b.miniPlayer.miniSurahNumber.setTextColor(c.accent)
+        b.miniPlayer.miniBtnPlayPause.setColorFilter(c.accent)
+        b.miniPlayer.miniBtnNext.setColorFilter(c.textPrimary)
+
         b.appTitle.setTextColor(c.accent)
         b.headerActiveReciter.setTextColor(c.textSecondary)
+        b.btnCarMode.setColorFilter(c.accent)
+        window.statusBarColor = if (c.isLight) c.surface else c.bg
+        window.navigationBarColor = navBg
+        androidx.core.view.WindowCompat.getInsetsController(window, window.decorView).apply {
+            isAppearanceLightStatusBars = c.isLight
+            isAppearanceLightNavigationBars = c.isLight
+        }
 
-        window.statusBarColor = c.bg
-        window.navigationBarColor = c.surface
+        // Theme Surah & Reciter filter chips so they never stay dark in Light mode
+        val chipStates = arrayOf(
+            intArrayOf(android.R.attr.state_checked),
+            intArrayOf(-android.R.attr.state_checked)
+        )
+        val chipBgList = android.content.res.ColorStateList(
+            chipStates,
+            intArrayOf((c.accent and 0x00FFFFFF) or 0x26000000, if (c.isLight) c.cardElevated else c.surface)
+        )
+        val chipTextList = android.content.res.ColorStateList(
+            chipStates,
+            intArrayOf(c.accent, c.textPrimary)
+        )
+        for (group in listOf(b.chipGroupSurahFilters, b.chipGroupReciters)) {
+            for (i in 0 until group.childCount) {
+                val chip = group.getChildAt(i) as? com.google.android.material.chip.Chip ?: continue
+                chip.chipBackgroundColor = chipBgList
+                chip.setTextColor(chipTextList)
+            }
+        }
+
+        // Update Settings controls text colors
+        b.btnSelectScriptFont.setTextColor(c.textPrimary)
+        b.btnSelectAppTheme.setTextColor(c.textPrimary)
+        b.btnSelectDarkMode.setTextColor(c.textPrimary)
+        b.btnSelectBackgroundTheme.setTextColor(c.textPrimary)
+        b.btnSelectTranslation.setTextColor(c.textPrimary)
+        b.btnSelectTafsir.setTextColor(c.textPrimary)
+        b.btnQuranIdSync.setTextColor(c.accent)
+        b.textArabicFontSizeLabel.setTextColor(c.textSecondary)
+        b.switchDarkMode.setTextColor(c.textPrimary)
+        b.switchShowTranslation.setTextColor(c.textPrimary)
+        b.switchWordByWord.setTextColor(c.textPrimary)
+        b.switchTajweed.setTextColor(c.textPrimary)
+        b.switchWordSync.setTextColor(c.textPrimary)
+        b.switchAutoScroll.setTextColor(c.textPrimary)
+        b.switchAutoPlayNext.setTextColor(c.textPrimary)
+        b.switchBatterySaver.setTextColor(c.accent)
+
+        // Update RecyclerView adapters
+        surahAdapter.applyTheme(c)
+        reciterAdapter.applyTheme(c)
+        bookmarkAdapter.applyTheme(c)
+        downloadAdapter.applyTheme(c)
+
         if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.M) {
             @Suppress("DEPRECATION")
             val flags = window.decorView.systemUiVisibility
             @Suppress("DEPRECATION")
-            window.decorView.systemUiVisibility = if (c.isLight) {
+            window.decorView.systemUiVisibility = if (c.isLight && c.surface == 0xFFFFFFFF.toInt()) {
                 flags or View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR
             } else {
                 flags and View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR.inv()

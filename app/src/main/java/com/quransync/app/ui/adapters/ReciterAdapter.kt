@@ -8,6 +8,7 @@ import com.quransync.app.R
 import com.quransync.app.databinding.ItemReciterBinding
 import com.quransync.core.model.Moshaf
 import com.quransync.core.model.Reciter
+import com.quransync.core.ui.ResolvedThemeColors
 
 class ReciterAdapter(
     private var activeMoshafId: Int,
@@ -17,6 +18,12 @@ class ReciterAdapter(
 
     private var items: List<Pair<Reciter, Moshaf>> = emptyList()
     private var favoriteIds: Set<Int> = emptySet()
+    private var themeColors: ResolvedThemeColors? = null
+
+    fun applyTheme(c: ResolvedThemeColors) {
+        themeColors = c
+        notifyDataSetChanged()
+    }
 
     fun submit(list: List<Pair<Reciter, Moshaf>>, favorites: Set<Int>, currentMoshafId: Int) {
         items = list
@@ -43,7 +50,12 @@ class ReciterAdapter(
             b.reciterMoshaf.text = moshaf.name.ifBlank { "Hafs A'n Assem" }
 
             val total = if (moshaf.surahList.isNotEmpty()) moshaf.surahList.size else 114
-            b.reciterStatus.text = "$total Surahs • ${reciter.source}"
+            val syncBadge = when {
+                moshaf.hasWordSync || !moshaf.quaSlug.isNullOrBlank() -> "⚡ Live Sync: Word-by-Word"
+                moshaf.hasLiveSync -> "⚡ Live Sync: Ayah"
+                else -> "⚪ No Live Sync"
+            }
+            b.reciterStatus.text = "$total Surahs • ${reciter.source} • $syncBadge"
 
             val isActive = moshaf.id == activeMoshafId
             b.badgeActive.visibility = if (isActive) View.VISIBLE else View.GONE
@@ -52,6 +64,13 @@ class ReciterAdapter(
             b.btnFavorite.setImageResource(
                 if (isFav) R.drawable.ic_bookmark else R.drawable.ic_bookmark_border
             )
+
+            themeColors?.let { c ->
+                b.reciterCard.setCardBackgroundColor(c.card)
+                b.reciterName.setTextColor(c.textPrimary)
+                b.reciterMoshaf.setTextColor(c.textSecondary)
+                b.reciterStatus.setTextColor(c.textSecondary)
+            }
 
             b.root.setOnClickListener { onSelect(reciter, moshaf) }
             b.btnFavorite.setOnClickListener { onToggleFavorite(reciter, moshaf) }

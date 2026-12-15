@@ -55,6 +55,7 @@ class QuranPlayerManager private constructor(context: Context) {
     private var exoPlayer: ExoPlayer? = null
     private var syncEngine: AyahSyncEngine? = null
     private var rawApiTimings: List<AyahTiming>? = null
+    private var wordSegments: Map<Int, List<FloatArray>> = emptyMap()
     private var lastSyncDurationMs: Long = 0L
     private var pendingSeekAyah: Int = 1
     private var loadJob: Job? = null
@@ -67,7 +68,11 @@ class QuranPlayerManager private constructor(context: Context) {
     private val ticker = object : Runnable {
         override fun run() {
             onPlaybackTick()
-            val delayMs = if (settings.batterySaverAudioOnly) 1500L else 150L
+            val delayMs = when {
+                settings.batterySaverAudioOnly -> 1500L
+                wordSegments.isNotEmpty() -> 60L
+                else -> 150L
+            }
             handler.postDelayed(this, delayMs)
         }
     }
@@ -229,6 +234,13 @@ class QuranPlayerManager private constructor(context: Context) {
                 val ayahs = if (settings.batterySaverAudioOnly) emptyList() else repo.ayahs(surahNumber)
                 val timings = if (settings.batterySaverAudioOnly) null else repo.apiTimings(surahNumber, m)
                 rawApiTimings = timings
+                wordSegments = if (!settings.batterySaverAudioOnly && settings.wordByWordSync &&
+                    (m.hasWordSync || !m.quaSlug.isNullOrBlank() || m.server.startsWith("qua://"))
+                ) {
+                    repo.wordSegments(surahNumber, m)
+                } else {
+                    emptyMap()
+                }
                 lastSyncDurationMs = 0L
                 pendingSeekAyah = startAyah
                 syncEngine = null
@@ -334,6 +346,30 @@ class QuranPlayerManager private constructor(context: Context) {
             }
         }
 
+        // Compute active word index ONLY when real per-reciter word timestamps are available
+        var wordIdx = -1
+        if (engine != null && dur > 0 && settings.wordByWordSync && !_state.value.isEstimatedTiming) {
+            val segs = wordSegments[ayah]
+            val aStart = engine.startOf(ayah)
+            val aEnd = engine.endOf(ayah)
+            if (!segs.isNullOrEmpty() && aEnd > aStart) {
+                val frac = ((pos - aStart).toFloat() / (aEnd - aStart).toFloat()).coerceIn(0f, 0.9999f)
+                var best = -1
+                for (i in segs.indices) {
+                    val s = segs[i][0]
+                    val e = segs[i][1]
+                    if (s >= 0f && frac >= s && frac <= e) {
+                        best = i
+                        break
+                    }
+                    if (s >= 0f && frac >= s) {
+                        best = i
+                    }
+                }
+                wordIdx = if (best >= 0) best else 0
+            }
+        }
+
         // Ayah repeat mode check
         if (_state.value.repeatMode == RepeatMode.AYAH && engine != null) {
             val endMs = engine.endOf(ayah)
@@ -347,7 +383,8 @@ class QuranPlayerManager private constructor(context: Context) {
         _state.value = _state.value.copy(
             positionMs = pos,
             durationMs = dur,
-            currentAyah = ayah
+            currentAyah = ayah,
+            currentWordIndex = wordIdx
         )
     }
 

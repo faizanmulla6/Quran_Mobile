@@ -7,6 +7,7 @@ import androidx.recyclerview.widget.RecyclerView
 import com.quransync.app.R
 import com.quransync.app.databinding.ItemDownloadSurahBinding
 import com.quransync.core.model.Surah
+import com.quransync.core.ui.ResolvedThemeColors
 
 data class DownloadSurahItem(
     val surah: Surah,
@@ -21,6 +22,12 @@ class DownloadSurahAdapter(
 ) : RecyclerView.Adapter<DownloadSurahAdapter.VH>() {
 
     private var items: List<DownloadSurahItem> = emptyList()
+    private var themeColors: ResolvedThemeColors? = null
+
+    fun applyTheme(c: ResolvedThemeColors) {
+        themeColors = c
+        notifyDataSetChanged()
+    }
 
     fun submit(list: List<DownloadSurahItem>) {
         items = list
@@ -42,6 +49,12 @@ class DownloadSurahAdapter(
         fun bind(item: DownloadSurahItem) {
             b.dlSurahNumber.text = item.surah.number.toString()
             b.dlSurahName.text = "${item.surah.number}. ${item.surah.nameEnglish} (${item.surah.nameArabic})"
+
+            themeColors?.let { c ->
+                (b.root as? androidx.cardview.widget.CardView)?.setCardBackgroundColor(c.card)
+                b.dlSurahNumber.setTextColor(c.accent)
+                b.dlSurahName.setTextColor(c.textPrimary)
+            }
 
             if (item.isDownloading) {
                 b.dlStatusText.text = "Downloading… ${item.progress}%"

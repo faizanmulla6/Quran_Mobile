@@ -27,6 +27,9 @@ object ApiConfig {
 
     /** Way2Quran Public API v1 (1,300+ reciters, riwayat, audio streams). */
     const val WAY2QURAN_BASE = "https://way2quran.com/api/public/v1/"
+
+    /** AlQuran.cloud API v1 (Colored Tajweed edition). */
+    const val ALQURAN_CLOUD_BASE = "https://api.alquran.cloud/v1/"
 }
 
 object ApiFactory {
@@ -48,4 +51,5 @@ object ApiFactory {
     val quran: QuranApi by lazy { retrofit(ApiConfig.QURAN_BASE).create(QuranApi::class.java) }
     val zekr: ZekrApi by lazy { retrofit(ApiConfig.ZEKR_BASE).create(ZekrApi::class.java) }
     val way2Quran: Way2QuranApi by lazy { retrofit(ApiConfig.WAY2QURAN_BASE).create(Way2QuranApi::class.java) }
+    val alQuranCloud: AlQuranCloudApi by lazy { retrofit(ApiConfig.ALQURAN_CLOUD_BASE).create(AlQuranCloudApi::class.java) }
 }

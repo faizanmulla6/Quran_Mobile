@@ -3,6 +3,10 @@ package com.quransync.app.ui.car
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
+import android.text.SpannableStringBuilder
+import android.text.Spanned
+import android.text.style.BackgroundColorSpan
+import android.text.style.ForegroundColorSpan
 import android.util.TypedValue
 import android.view.KeyEvent
 import android.view.View
@@ -26,6 +30,7 @@ import com.quransync.core.model.Surah
 import com.quransync.core.ui.QuranBackgroundHelper
 import com.quransync.core.ui.QuranBackgroundTheme
 import com.quransync.core.ui.QuranFontHelper
+import com.quransync.core.ui.TajweedParser
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 
@@ -35,6 +40,10 @@ class CarModeActivity : AppCompatActivity() {
     private lateinit var playerManager: QuranPlayerManager
     private lateinit var repo: QuranRepository
     private var allSurahs: List<Surah> = emptyList()
+    private var carTajweedMap: Map<Int, String> = emptyMap()
+    private var carTajweedSurah: Int = -1
+    private var carTranslatedAyahs: Map<Int, String> = emptyMap()
+    private var carTranslatedKey: String = ""
     private var isUserSeeking = false
     private var isFullscreen = false
 
@@ -88,9 +97,12 @@ class CarModeActivity : AppCompatActivity() {
         b.carBtnQuickSurah.setOnClickListener { showQuickSurahPicker() }
         b.carBtnExit.setOnClickListener { finish() }
 
-        // Fullscreen & Artwork Header Triggers
+        // Fullscreen, Settings & Artwork Header Triggers
         b.carBtnFullscreen.setOnClickListener { toggleFullscreen(true) }
         b.carBtnTheme.setOnClickListener { showBackgroundPicker() }
+        b.carBtnSettings.setOnClickListener {
+            startActivity(android.content.Intent(this, CarSettingsActivity::class.java))
+        }
         b.carBtnExitFullscreenTop.setOnClickListener { toggleFullscreen(false) }
 
         // Tap on Ayah text/screen reveals HUD if in fullscreen, or enters fullscreen if in normal mode
@@ -172,7 +184,7 @@ class CarModeActivity : AppCompatActivity() {
             b.carDivider.visibility = View.GONE
             b.carControlsPanel.visibility = View.GONE
             b.carBtnExitFullscreenTop.visibility = View.GONE
-            b.carTextArabic.setTextSize(TypedValue.COMPLEX_UNIT_SP, 52f)
+            b.carTextArabic.setTextSize(TypedValue.COMPLEX_UNIT_SP, (playerManager.settings.carArabicFontSize + 8).coerceAtMost(68).toFloat())
 
             insetsController.hide(WindowInsetsCompat.Type.systemBars())
             insetsController.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
@@ -185,7 +197,7 @@ class CarModeActivity : AppCompatActivity() {
             b.carDivider.visibility = View.VISIBLE
             b.carControlsPanel.visibility = View.VISIBLE
             b.carBtnExitFullscreenTop.visibility = View.GONE
-            b.carTextArabic.setTextSize(TypedValue.COMPLEX_UNIT_SP, 44f)
+            b.carTextArabic.setTextSize(TypedValue.COMPLEX_UNIT_SP, playerManager.settings.carArabicFontSize.toFloat())
 
             b.carHudOverlay.visibility = View.GONE
             handler.removeCallbacks(hideHudRunnable)
@@ -290,10 +302,55 @@ class CarModeActivity : AppCompatActivity() {
         b.carAyahCounterBadge.text = "Ayah ${state.currentAyah} / ${surah.ayahCount}"
 
         // Find current Ayah text
+        val s = playerManager.settings
+        if (s.carShowTajweed && !s.carOnlyTranslation && carTajweedSurah != surah.number) {
+            carTajweedSurah = surah.number
+            lifecycleScope.launch {
+                carTajweedMap = repo.tajweedAyahs(surah.number)
+                updateCarUI(playerManager.state.value)
+            }
+        }
+        val desiredTransId = s.carTranslationId
+        val transCacheKey = "${surah.number}_$desiredTransId"
+        if (desiredTransId.isNotBlank() && desiredTransId != s.translationId && carTranslatedKey != transCacheKey) {
+            carTranslatedKey = transCacheKey
+            lifecycleScope.launch {
+                try {
+                    val list = repo.ayahs(surah.number, desiredTransId)
+                    carTranslatedAyahs = list.associate { it.number to it.translation }
+                    updateCarUI(playerManager.state.value)
+                } catch (_: Exception) {}
+            }
+        } else if (desiredTransId.isBlank() || desiredTransId == s.translationId) {
+            carTranslatedAyahs = emptyMap()
+            carTranslatedKey = ""
+        }
+
+        b.carTextArabic.visibility = if (s.carOnlyTranslation) View.GONE else View.VISIBLE
+        b.carTextTranslation.visibility = if (s.carOnlyTranslation || s.carShowTranslation) View.VISIBLE else View.GONE
+        b.carTextTranslation.setTextSize(
+            TypedValue.COMPLEX_UNIT_SP,
+            if (s.carOnlyTranslation) (if (isFullscreen) 30f else 26f) else 19f
+        )
+
         val activeAyah = state.ayahs.firstOrNull { it.number == state.currentAyah }
         if (activeAyah != null) {
-            b.carTextArabic.text = activeAyah.arabic
-            b.carTextTranslation.text = activeAyah.translation
+            if (!s.carOnlyTranslation) {
+                val isLight = QuranBackgroundHelper.getTheme(s.backgroundTheme).isLight
+                val baseColor = b.carTextArabic.currentTextColor
+                val tjRaw = if (s.carShowTajweed) carTajweedMap[activeAyah.number] else null
+                val ssb = if (!tjRaw.isNullOrBlank()) {
+                    TajweedParser.parse(tjRaw, baseColor, isLight)
+                } else {
+                    SpannableStringBuilder(activeAyah.arabic)
+                }
+                if (s.carWordByWordSync && state.currentWordIndex >= 0) {
+                    applyCarKaraokeHighlight(ssb, state.currentWordIndex, !tjRaw.isNullOrBlank())
+                }
+                b.carTextArabic.text = ssb
+            }
+            val transText = carTranslatedAyahs[activeAyah.number]?.takeIf { it.isNotBlank() } ?: activeAyah.translation
+            b.carTextTranslation.text = transText
         } else {
             b.carTextArabic.text = "سُورَةُ ${surah.nameArabic}"
             b.carTextTranslation.text = surah.translatedName
@@ -318,6 +375,52 @@ class CarModeActivity : AppCompatActivity() {
             b.carSeekBar.progress = progress
             b.carTimeCurrent.text = formatTime(state.positionMs)
             b.carTimeTotal.text = formatTime(state.durationMs)
+        }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        val s = playerManager.settings
+        if (s.carKeepScreenOn) {
+            window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        } else {
+            window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        }
+        val fontSize = if (isFullscreen) (s.carArabicFontSize + 8).coerceAtMost(68) else s.carArabicFontSize
+        b.carTextArabic.setTextSize(TypedValue.COMPLEX_UNIT_SP, fontSize.toFloat())
+        applyBackgroundTheme(QuranBackgroundHelper.getTheme(s.backgroundTheme))
+        updateCarUI(playerManager.state.value)
+    }
+
+    private fun applyCarKaraokeHighlight(
+        ssb: SpannableStringBuilder,
+        activeWordIdx: Int,
+        preserveTajweed: Boolean
+    ) {
+        val waqfOnly = Regex("^[\\u06D6-\\u06ED]+$")
+        val wordMatches = Regex("\\S+").findAll(ssb.toString())
+            .filter { !waqfOnly.matches(it.value) }
+            .toList()
+        if (wordMatches.isEmpty() || activeWordIdx !in wordMatches.indices) return
+
+        val baseColor = b.carTextArabic.currentTextColor
+        val upcomingColor = (baseColor and 0x00FFFFFF) or 0x88000000.toInt()
+        val accentColor = getColor(R.color.car_accent)
+        val pillBg = (accentColor and 0x00FFFFFF) or 0x3D000000
+
+        for (i in wordMatches.indices) {
+            val range = wordMatches[i].range
+            when {
+                i == activeWordIdx -> {
+                    if (!preserveTajweed) {
+                        ssb.setSpan(ForegroundColorSpan(accentColor), range.first, range.last + 1, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                    }
+                    ssb.setSpan(BackgroundColorSpan(pillBg), range.first, range.last + 1, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                }
+                i > activeWordIdx && !preserveTajweed -> {
+                    ssb.setSpan(ForegroundColorSpan(upcomingColor), range.first, range.last + 1, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                }
+            }
         }
     }
 

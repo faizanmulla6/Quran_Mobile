@@ -96,12 +96,22 @@
                     style="@style/Widget.MaterialComponents.Button.OutlinedButton"
                     android:layout_width="wrap_content"
                     android:layout_height="44dp"
-                    android:layout_marginEnd="8dp"
+                    android:layout_marginEnd="6dp"
                     android:text="@string/car_quick_surah"
                     android:textColor="@color/car_text_primary"
                     android:textSize="12sp"
                     app:cornerRadius="22dp"
                     app:strokeColor="@color/car_btn_pressed" />
+
+                <ImageButton
+                    android:id="@+id/carBtnSettings"
+                    android:layout_width="44dp"
+                    android:layout_height="44dp"
+                    android:layout_marginEnd="4dp"
+                    android:background="?attr/selectableItemBackgroundBorderless"
+                    android:contentDescription="Car Stereo Settings"
+                    android:src="@drawable/ic_nav_settings"
+                    app:tint="@color/car_accent" />
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/carBtnExit"

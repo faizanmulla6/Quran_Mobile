@@ -21,8 +21,8 @@ import okhttp3.Response
 object QuranFoundationAuth {
     private const val TAG = "QuranFoundationAuth"
 
-    const val CLIENT_ID = "2c365774-d84c-4fad-ab3f-c5142b024c12"
-    private const val CLIENT_SECRET = "qfcs_3d45f58da0244a86a934546ff9ab33cc02a0547f9cfe49a0ae868bd10acfd665"
+    const val CLIENT_ID = "139ac9ed-a370-41e7-8fdb-9be69d109303"
+    private const val CLIENT_SECRET = "qfcs_a427ef4d1b8f4a61ad85d26298e5abc041818afbc981452da91cc53598032f1f"
     private const val TOKEN_URL = "https://oauth2.quran.foundation/oauth2/token"
     private const val SCOPE = "content.quran.read"
     const val USER_AGENT = "QuranSyncTV/1.0"

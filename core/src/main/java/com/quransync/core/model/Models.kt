@@ -14,7 +14,10 @@ data class Moshaf(
     val id: Int,
     val name: String,
     val server: String,
-    val surahList: Set<Int>
+    val surahList: Set<Int>,
+    val hasLiveSync: Boolean = false,
+    val hasWordSync: Boolean = false,
+    val quaSlug: String? = null
 )
 
 data class Reciter(
@@ -50,7 +53,29 @@ data class History(
 data class AyahWord(
     val arabic: String,
     val translation: String,
-    val transliteration: String = ""
+    val transliteration: String = "",
+    val audioUrl: String? = null
+)
+
+data class AyahTafsir(
+    val verseKey: String,
+    val resourceName: String,
+    val text: String
+)
+
+data class SearchResult(
+    val verseKey: String,
+    val surah: Int,
+    val ayah: Int,
+    val arabicText: String,
+    val translationText: String
+)
+
+data class JuzInfo(
+    val juzNumber: Int,
+    val startSurah: Int,
+    val startAyah: Int,
+    val versesCount: Int
 )
 
 data class SurahChapterInfo(
